@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SIKLAB.AIO — Operator Login</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="icon" href="assets/logo-icon.png" type="image/svg+xml">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Mulish:wght@700;800&family=Source+Code+Pro:wght@500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-showcase: #100E0D;
+    --bg-auth: #151312;
+    --card-bg: #1D1B1A;
+    --btn-secondary-bg: #211F1E;
+    --border-subtle: #32302F;
+    --border-control: #494645;
+    --crimson: #CC1116;
+    --crimson-hover: #E0151B;
+    --text-primary: #E7E1DF;
+    --text-secondary: #CBC5C3;
+    --text-muted: #AFAAA8;
+    --accent-salmon: #FFB4AA;
+    --white: #FFFFFF;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    min-height: 100%;
+    background-color: var(--bg-auth);
+    color: var(--text-primary);
+    font-family: 'Instrument Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  img, svg {
+    display: block;
+    max-width: 100%;
+  }
+
+  /* ==========================================================================
+     OPERATOR LOGIN SHELL (Figma Node #17:1197 — 1280x1024 12-Col Grid)
+     ========================================================================== */
+  .login-layout {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    min-height: 100vh;
+    width: 100%;
+    background-color: var(--bg-auth);
+  }
+
+  /* Left 7 Columns — Atmospheric Showcase Panel (#17:1198) */
+  .showcase-panel {
+    grid-column: span 7;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 48px;
+    background-color: var(--bg-showcase);
+    border-right: 1px solid var(--border-subtle);
+    overflow: hidden;
+  }
+
+  /* Gradient overlay (#17:1199) */
+  .showcase-panel::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      0deg,
+      rgba(16, 14, 13, 1) 0%,
+      rgba(16, 14, 13, 0.6) 50%,
+      rgba(16, 14, 13, 0.4) 100%
+    );
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* Top Brand & Status Row (#17:1200) */
+  .showcase-header {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    width: 100%;
+  }
+
+  .brand-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 16px;
+    border-radius: 4px;
+    transition: opacity 0.2s ease;
+  }
+
+  .brand-link:hover {
+    opacity: 0.88;
+  }
+
+  .brand-icon {
+    width: 40px;
+    height: 40px;
+    flex-shrink: 0;
+  }
+
+  .brand-name {
+    font-family: 'Mulish', sans-serif;
+    font-weight: 700;
+    font-size: 18px;
+    line-height: 26px;
+    letter-spacing: 0.025em;
+    color: var(--text-primary);
+  }
+
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 16px;
+    background: rgba(16, 14, 13, 0.8);
+    border: 1px solid var(--border-control);
+    border-radius: 9999px;
+  }
+
+  .status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 9999px;
+    background-color: var(--crimson);
+    flex-shrink: 0;
+  }
+
+  .status-label {
+    font-family: 'Source Code Pro', monospace;
+    font-weight: 500;
+    font-size: 12px;
+    line-height: 16px;
+    letter-spacing: 0.025em;
+    color: var(--text-primary);
+    white-space: nowrap;
+  }
+
+  /* Hero Statement (#17:1212) */
+  .showcase-hero {
+    position: relative;
+    z-index: 1;
+    max-width: 576px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    margin-top: auto;
+  }
+
+  .showcase-title {
+    margin: 0;
+    font-family: 'Mulish', sans-serif;
+    font-weight: 800;
+    font-size: 44px;
+    line-height: 50px;
+    letter-spacing: -0.017em;
+    color: var(--text-primary);
+  }
+
+  .showcase-subtitle {
+    margin: 0;
+    font-family: 'Instrument Sans', sans-serif;
+    font-weight: 400;
+    font-size: 16px;
+    line-height: 24px;
+    color: var(--text-secondary);
+  }
+
+  /* ==========================================================================
+     Right 5 Columns — Authentication Panel (#17:1217)
+     ========================================================================== */
+  .auth-panel {
+    grid-column: span 5;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 48px;
+    background-color: var(--bg-auth);
+  }
+
+  /* Mobile header (only shown when showcase panel stacks/collapses) */
+  .mobile-auth-header {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+
+  .auth-card-wrapper {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 24px 0;
+    width: 100%;
+    max-width: 440px;
+    margin: 0 auto;
+  }
+
+  /* Login Card (#17:1220) */
+  .login-card {
+    background-color: var(--card-bg);
+    border: 1px solid var(--border-subtle);
+    border-radius: 12px;
+    padding: 32px;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    width: 100%;
+  }
+
+  .card-header {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .card-title {
+    margin: 0;
+    font-family: 'Mulish', sans-serif;
+    font-weight: 700;
+    font-size: 32px;
+    line-height: 40px;
+    letter-spacing: -0.0156em;
+    color: var(--text-primary);
+  }
+
+  .card-subtitle {
+    margin: 0;
+    font-family: 'Instrument Sans', sans-serif;
+    font-weight: 400;
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--text-muted);
+  }
+
+  /* Form (#17:1226) */
+  .login-form {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .form-field {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .field-label-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .field-label {
+    font-family: 'Instrument Sans', sans-serif;
+    font-weight: 500;
+    font-size: 12px;
+    line-height: 16px;
+    letter-spacing: 0.0167em;
+    color: var(--text-secondary);
+  }
+
+  .forgot-link {
+    font-family: 'Instrument Sans', sans-serif;
+    font-weight: 500;
+    font-size: 12px;
+    line-height: 16px;
+    letter-spacing: 0.0167em;
+    color: var(--accent-salmon);
+    border-radius: 4px;
+    transition: opacity 0.2s ease;
+  }
+
+  .forgot-link:hover {
+    opacity: 0.85;
+    text-decoration: underline;
+  }
+
+  .input-group {
+    position: relative;
+    display: flex;
+    align-items: center;
+    width: 100%;
+  }
+
+  .input-icon-left {
+    position: absolute;
+    left: 12px;
+    width: 18px;
+    height: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    color: var(--text-muted);
+  }
+
+  .form-input {
+    width: 100%;
+    height: 46px;
+    padding: 13px 16px 13px 40px;
+    background-color: var(--bg-showcase);
+    border: 1px solid var(--border-control);
+    border-radius: 8px;
+    font-family: 'Instrument Sans', sans-serif;
+    font-weight: 400;
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--text-primary);
+    outline: none;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  .form-input--password {
+    padding-right: 44px;
+  }
+
+  .form-input::placeholder {
+    color: var(--text-muted);
+    opacity: 1;
+  }
+
+  .form-input:focus {
+    border-color: var(--crimson);
+    box-shadow: 0 0 0 2px rgba(204, 17, 22, 0.22);
+  }
+
+  .toggle-passcode-btn {
+    position: absolute;
+    right: 7px;
+    width: 32px;
+    height: 32px;
+    border-radius: 4px;
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    cursor: pointer;
+    transition: color 0.2s ease, background-color 0.2s ease;
+  }
+
+  .toggle-passcode-btn:hover {
+    color: var(--text-primary);
+    background-color: rgba(255, 255, 255, 0.05);
+  }
+
+  /* Checkbox (#17:1251) */
+  .checkbox-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-top: 4px;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .checkbox-input {
+    appearance: none;
+    -webkit-appearance: none;
+    margin: 0;
+    width: 16px;
+    height: 16px;
+    background-color: var(--bg-showcase);
+    border: 1px solid var(--border-control);
+    border-radius: 4px;
+    display: grid;
+    place-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+  }
+
+  .checkbox-input::before {
+    content: "";
+    width: 9px;
+    height: 5px;
+    border-left: 2px solid var(--white);
+    border-bottom: 2px solid var(--white);
+    transform: rotate(-45deg) scale(0);
+    transform-origin: center;
+    transition: transform 0.15s ease;
+    margin-top: -1px;
+  }
+
+  .checkbox-input:checked {
+    background-color: var(--crimson);
+    border-color: var(--crimson);
+  }
+
+  .checkbox-input:checked::before {
+    transform: rotate(-45deg) scale(1);
+  }
+
+  .checkbox-input:focus-visible {
+    outline: 2px solid var(--crimson);
+    outline-offset: 2px;
+  }
+
+  .checkbox-label {
+    font-family: 'Instrument Sans', sans-serif;
+    font-weight: 400;
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--text-secondary);
+  }
+
+  /* Buttons (#17:1255 & #17:1265) */
+  .btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    padding: 12px 24px;
+    border-radius: 8px;
+    font-family: 'Instrument Sans', sans-serif;
+    font-weight: 600;
+    font-size: 14px;
+    line-height: 20px;
+    letter-spacing: 0.0071em;
+    cursor: pointer;
+    transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+  }
+
+  .btn:active {
+    transform: translateY(1px);
+  }
+
+  .btn-icon-wrap {
+    width: 18px;
+    height: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .btn-primary {
+    background-color: var(--crimson);
+    color: var(--white);
+    border: none;
+  }
+
+  .btn-primary:hover {
+    background-color: var(--crimson-hover);
+  }
+
+  .btn-secondary {
+    background-color: var(--btn-secondary-bg);
+    color: var(--text-primary);
+    border: 1px solid var(--border-control);
+  }
+
+  .btn-secondary:hover {
+    background-color: #2A2726;
+    border-color: #5D5958;
+  }
+
+  /* Divider (#17:1260) */
+  .divider {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    width: 100%;
+  }
+
+  .divider-line {
+    flex: 1;
+    height: 1px;
+    background-color: var(--border-subtle);
+  }
+
+  .divider-text {
+    font-family: 'Instrument Sans', sans-serif;
+    font-weight: 500;
+    font-size: 12px;
+    line-height: 16px;
+    letter-spacing: 0.0167em;
+    color: var(--text-muted);
+  }
+
+  /* Auth status feedback banner */
+  .auth-feedback {
+    display: none;
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    line-height: 18px;
+    border: 1px solid rgba(204, 17, 22, 0.45);
+    background: rgba(204, 17, 22, 0.14);
+    color: var(--text-primary);
+  }
+
+  .auth-feedback.is-visible {
+    display: block;
+  }
+
+  /* Minimal Dispatch Footer (#17:1270) */
+  .dispatch-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding-top: 24px;
+    width: 100%;
+    max-width: 440px;
+    margin: 0 auto;
+  }
+
+  .footer-notice {
+    font-family: 'Instrument Sans', sans-serif;
+    font-weight: 500;
+    font-size: 12px;
+    line-height: 16px;
+    letter-spacing: 0.0167em;
+    color: var(--text-muted);
+  }
+
+  .footer-phone {
+    font-family: 'Source Code Pro', monospace;
+    font-weight: 500;
+    font-size: 12px;
+    line-height: 16px;
+    letter-spacing: 0.025em;
+    color: var(--text-muted);
+    transition: color 0.2s ease;
+  }
+
+  .footer-phone:hover {
+    color: var(--text-primary);
+  }
+
+  /* ==========================================================================
+     RESPONSIVE BREAKPOINTS
+     ========================================================================== */
+  @media (max-width: 1024px) {
+    .login-layout {
+      grid-template-columns: 1fr;
+    }
+
+    .showcase-panel {
+      grid-column: span 1;
+      border-right: none;
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 32px 24px;
+      gap: 40px;
+    }
+
+    .showcase-title {
+      font-size: 34px;
+      line-height: 40px;
+    }
+
+    .auth-panel {
+      grid-column: span 1;
+      padding: 32px 24px;
+    }
+  }
+
+  @media (max-width: 600px) {
+    .showcase-panel {
+      padding: 24px 20px;
+      gap: 28px;
+    }
+
+    .showcase-title {
+      font-size: 28px;
+      line-height: 34px;
+    }
+
+    .auth-panel {
+      padding: 24px 20px;
+    }
+
+    .login-card {
+      padding: 24px 20px;
+    }
+
+    .card-title {
+      font-size: 26px;
+      line-height: 34px;
+    }
+  }
+</style>
+</head>
+<body>
+
+<div class="login-layout">
+  <!-- Aside - Left Atmospheric Showcase Panel (#17:1198) -->
+  <aside class="showcase-panel" aria-label="Dispatch system overview">
+    <!-- Header - Brand Mark (#17:1200) -->
+    <div class="showcase-header">
+      <a href="index.html" class="brand-link" aria-label="Back to SIKLAB.AIO Home">
+        <img class="brand-icon" src="assets/login-logo.svg" width="40" height="40" alt="">
+        <span class="brand-name">SIKLAB.AIO</span>
+      </a>
+
+      <div class="status-pill" role="status">
+        <span class="status-dot" aria-hidden="true"></span>
+        <span class="status-label">ML DISPATCH ONLINE</span>
+      </div>
+    </div>
+
+    <!-- Hero Statement (#17:1212) -->
+    <div class="showcase-hero">
+      <h1 class="showcase-title">Saved Lives And<br>Protecting Property</h1>
+      <p class="showcase-subtitle">Automated fire detection, ML-assisted incident triage, and rapid dispatch coordination for emergency response teams.</p>
+    </div>
+  </aside>
+
+  <!-- Main - Right Authentication Panel (#17:1217) -->
+  <main class="auth-panel">
+    <div class="auth-card-wrapper">
+      <!-- Centered Login Card (#17:1220) -->
+      <section class="login-card" aria-labelledby="login-heading">
+        <div class="card-header">
+          <h2 class="card-title" id="login-heading">Operator Sign In</h2>
+          <p class="card-subtitle">Enter your station credentials to access the fire<br>response console.</p>
+        </div>
+
+        <form class="login-form" id="operator-login-form" novalidate>
+          <!-- Operator ID or Email (#17:1227) -->
+          <div class="form-field">
+            <label class="field-label" for="operator-email">Operator ID or Email</label>
+            <div class="input-group">
+              <span class="input-icon-left" aria-hidden="true">
+                <img src="assets/icon-mail.svg" width="16" height="13" alt="">
+              </span>
+              <input
+                class="form-input"
+                type="email"
+                id="operator-email"
+                name="operator_id"
+                placeholder="dispatch.04@siklab.aio"
+                autocomplete="username"
+                required
+              >
+            </div>
+          </div>
+
+          <!-- Passcode (#17:1236) -->
+          <div class="form-field">
+            <div class="field-label-row">
+              <label class="field-label" for="operator-passcode">Passcode</label>
+              <a href="#forgot-passcode" class="forgot-link" id="forgot-passcode-link">Forgot passcode?</a>
+            </div>
+            <div class="input-group">
+              <span class="input-icon-left" aria-hidden="true">
+                <img src="assets/icon-lock.svg" width="13" height="17" alt="">
+              </span>
+              <input
+                class="form-input form-input--password"
+                type="password"
+                id="operator-passcode"
+                name="passcode"
+                placeholder="Enter your passcode"
+                autocomplete="current-password"
+                required
+              >
+              <button
+                class="toggle-passcode-btn"
+                type="button"
+                id="toggle-passcode"
+                aria-label="Show passcode"
+                aria-pressed="false"
+              >
+                <img src="assets/icon-eye.svg" width="18" height="12" alt="">
+              </button>
+            </div>
+          </div>
+
+          <!-- Checkbox (#17:1251) -->
+          <label class="checkbox-row" for="keep-signed-in">
+            <input class="checkbox-input" type="checkbox" id="keep-signed-in" name="remember">
+            <span class="checkbox-label">Keep this dispatch terminal signed in</span>
+          </label>
+
+          <div class="auth-feedback" id="auth-feedback" role="status" aria-live="polite"></div>
+
+          <!-- Primary Button (#17:1255) -->
+          <button class="btn btn-primary" type="submit">
+            <span class="btn-icon-wrap" aria-hidden="true">
+              <img src="assets/icon-signin.svg" width="13" height="16" alt="">
+            </span>
+            <span>Sign In to Dispatch</span>
+          </button>
+        </form>
+
+        <!-- Divider (#17:1260) -->
+        <div class="divider" role="separator">
+          <span class="divider-line"></span>
+          <span class="divider-text">or</span>
+          <span class="divider-line"></span>
+        </div>
+
+        <!-- Secondary Button (#17:1265) -->
+        <button class="btn btn-secondary" type="button" id="sso-signin-btn">
+          <span class="btn-icon-wrap" aria-hidden="true">
+            <img src="assets/icon-sso.svg" width="16" height="16" alt="">
+          </span>
+          <span>Sign in with SSO</span>
+        </button>
+      </section>
+    </div>
+
+    <!-- Minimal Dispatch Footer (#17:1270) -->
+    <footer class="dispatch-footer">
+      <span class="footer-notice">Authorized fire response personnel only</span>
+      <a class="footer-phone" href="tel:+17045550127">DISPATCH (704) 555-0127</a>
+    </footer>
+  </main>
+</div>
+
+<script>
+  (function () {
+    var passcodeField = document.getElementById('operator-passcode');
+    var toggleBtn = document.getElementById('toggle-passcode');
+    var form = document.getElementById('operator-login-form');
+    var emailField = document.getElementById('operator-email');
+    var feedback = document.getElementById('auth-feedback');
+    var ssoBtn = document.getElementById('sso-signin-btn');
+    var forgotLink = document.getElementById('forgot-passcode-link');
+
+    function showFeedback(message) {
+      feedback.textContent = message;
+      feedback.classList.add('is-visible');
+    }
+
+    toggleBtn.addEventListener('click', function () {
+      var isHidden = passcodeField.type === 'password';
+      passcodeField.type = isHidden ? 'text' : 'password';
+      toggleBtn.setAttribute('aria-pressed', String(isHidden));
+      toggleBtn.setAttribute('aria-label', isHidden ? 'Hide passcode' : 'Show passcode');
+    });
+
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var operatorId = emailField.value.trim();
+      var passcode = passcodeField.value;
+      if (!operatorId || !passcode) {
+        showFeedback('Please enter both your Operator ID/Email and Passcode.');
+        return;
+      }
+      showFeedback('Authenticating station credentials for ' + operatorId + '...');
+    });
+
+    ssoBtn.addEventListener('click', function () {
+      showFeedback('Redirecting to Station Single Sign-On (SSO) provider...');
+    });
+
+    forgotLink.addEventListener('click', function (e) {
+      e.preventDefault();
+      showFeedback('Contact your Station Commander or call DISPATCH (704) 555-0127 to reset terminal passcodes.');
+    });
+  })();
+</script>
+
+</body>
+</html>
