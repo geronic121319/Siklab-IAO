@@ -74,25 +74,67 @@
     overflow: hidden;
   }
 
-  /* Gradient overlay (#17:1199) */
+  /* Centered Showcase Video Container (native-sharp size + seamless radial edge fade) */
+  .showcase-visual {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 40px 16px 120px;
+    pointer-events: none;
+  }
+
+  .showcase-video {
+    width: 100%;
+    max-width: 700px;
+    aspect-ratio: 4 / 3;
+    height: auto;
+    object-fit: contain;
+    filter: contrast(1.04) brightness(0.96);
+    -webkit-mask-image: radial-gradient(
+      circle closest-side at 50% 50%,
+      rgba(0, 0, 0, 1) 0%,
+      rgba(0, 0, 0, 1) 42%,
+      rgba(0, 0, 0, 0.78) 56%,
+      rgba(0, 0, 0, 0.42) 70%,
+      rgba(0, 0, 0, 0.14) 84%,
+      rgba(0, 0, 0, 0) 97%
+    );
+    mask-image: radial-gradient(
+      circle closest-side at 50% 50%,
+      rgba(0, 0, 0, 1) 0%,
+      rgba(0, 0, 0, 1) 42%,
+      rgba(0, 0, 0, 0.78) 56%,
+      rgba(0, 0, 0, 0.42) 70%,
+      rgba(0, 0, 0, 0.14) 84%,
+      rgba(0, 0, 0, 0) 97%
+    );
+  }
+
+  /* Subtle ambient gradient (#17:1199) */
   .showcase-panel::before {
     content: "";
     position: absolute;
     inset: 0;
-    background: linear-gradient(
-      0deg,
-      rgba(16, 14, 13, 1) 0%,
-      rgba(16, 14, 13, 0.6) 50%,
-      rgba(16, 14, 13, 0.4) 100%
-    );
+    background:
+      radial-gradient(circle at 50% 44%, rgba(204, 17, 22, 0.07) 0%, rgba(16, 14, 13, 0) 58%),
+      linear-gradient(
+        0deg,
+        rgba(16, 14, 13, 0.96) 0%,
+        rgba(16, 14, 13, 0.22) 38%,
+        rgba(16, 14, 13, 0.18) 72%,
+        rgba(16, 14, 13, 0.75) 100%
+      );
     pointer-events: none;
-    z-index: 0;
+    z-index: 1;
   }
 
   /* Top Brand & Status Row (#17:1200) */
   .showcase-header {
     position: relative;
-    z-index: 1;
+    z-index: 2;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -158,12 +200,26 @@
   /* Hero Statement (#17:1212) */
   .showcase-hero {
     position: relative;
-    z-index: 1;
-    max-width: 576px;
+    z-index: 2;
+    max-width: 600px;
     display: flex;
     flex-direction: column;
-    gap: 16px;
+    gap: 14px;
     margin-top: auto;
+  }
+
+  .showcase-eyebrow {
+    margin: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-family: 'Source Code Pro', monospace;
+    font-weight: 500;
+    font-size: 12px;
+    line-height: 16px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--accent-salmon);
   }
 
   .showcase-title {
@@ -181,8 +237,13 @@
     font-family: 'Instrument Sans', sans-serif;
     font-weight: 400;
     font-size: 16px;
-    line-height: 24px;
+    line-height: 25px;
     color: var(--text-secondary);
+  }
+
+  .showcase-subtitle strong {
+    color: var(--text-primary);
+    font-weight: 600;
   }
 
   /* ==========================================================================
@@ -567,6 +628,7 @@
 
     .showcase-panel {
       grid-column: span 1;
+      min-height: 420px;
       border-right: none;
       border-bottom: 1px solid var(--border-subtle);
       padding: 32px 24px;
@@ -628,10 +690,28 @@
       </div>
     </div>
 
-    <!-- Hero Statement (#17:1212) -->
+    <!-- Centered Atmospheric Video (rendered below native 800x600 for crisp quality) -->
+    <div class="showcase-visual" aria-hidden="true">
+      <video
+        class="showcase-video"
+        width="700"
+        height="525"
+        autoplay
+        loop
+        muted
+        playsinline
+      >
+        <source src="assets/large-silab.aio-24819-og2ao1.mp4" type="video/mp4">
+      </video>
+    </div>
+
+    <!-- Hero Statement & Purpose Description (#17:1212) -->
     <div class="showcase-hero">
+      <p class="showcase-eyebrow">SIKLAB.AIO · Your Automated Fire Severity Assistant</p>
       <h1 class="showcase-title">Saved Lives And<br>Protecting Property</h1>
-      <p class="showcase-subtitle">Automated fire detection, ML-assisted incident triage, and rapid dispatch coordination for emergency response teams.</p>
+      <p class="showcase-subtitle">
+        <strong>SIKLAB.AIO is your automated fire severity assistant</strong> — built to detect fires early from CCTV feeds and citizen reports, quantify real-time flame and smoke severity through AI visual calorimetry, and guide emergency dispatchers with smart truck allocation and route accessibility.
+      </p>
     </div>
   </aside>
 
