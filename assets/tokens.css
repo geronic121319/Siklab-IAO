@@ -1,0 +1,187 @@
+/* ==========================================================================
+   SIKLAB.AIO Design Tokens
+   Extracted from Siklab-IAO/index.html & Siklab-IAO/login.html
+   Structured around a 60 / 30 / 10 color hierarchy + semantic & legacy aliases.
+   ========================================================================== */
+
+:root {
+  color-scheme: dark;
+
+  /* ========================================================================
+     60% PRIMARY — Dominant Surfaces, Canvases & Atmospheric Overlays
+     Page backgrounds, showcase/auth canvases, scrims, and modal backdrops.
+     ======================================================================== */
+  --color-canvas-base: #060606;
+  --color-canvas-showcase: #100E0D;
+  --color-canvas-auth: #151312;
+
+  /* Translucent canvas overlays & scrims */
+  --color-overlay-pill: rgba(16, 14, 13, 0.8);
+  --color-overlay-drawer: rgba(17, 16, 16, 0.96);
+  --color-scrim-top: rgba(4, 3, 3, 0.25);
+  --color-scrim-mid: rgba(4, 3, 3, 0.03);
+  --color-scrim-bottom: rgba(3, 3, 3, 0.95);
+  --color-scrim-warm-tint: rgba(26, 4, 3, 0.15);
+  --color-shadow-backdrop: rgba(0, 0, 0, 0.5);
+  --color-shadow-scrim-md: rgba(0, 0, 0, 0.6);
+  --color-shadow-scrim-strong: rgba(0, 0, 0, 0.85);
+
+  /* Composed hero canvas overlays */
+  --gradient-hero-scrim: linear-gradient(
+    180deg,
+    var(--color-scrim-top) 0%,
+    var(--color-scrim-mid) 45%,
+    var(--color-scrim-bottom) 100%
+  );
+  --gradient-hero-tint: linear-gradient(
+    0deg,
+    var(--color-scrim-warm-tint),
+    var(--color-scrim-warm-tint)
+  );
+
+  /* ========================================================================
+     30% SECONDARY — Elevated Surfaces, Controls, Borders & Neutral Ink Scale
+     Cards, secondary buttons, hover states, dividers, and typography inks.
+     ======================================================================== */
+  /* Elevated card & interactive control surfaces */
+  --color-surface-card-landing: #111010;
+  --color-surface-elevated: #181616;
+  --color-surface-card: #1D1B1A;
+  --color-surface-control: #211F1E;
+  --color-surface-control-hover: #2A2726;
+  --color-surface-icon-btn: rgba(20, 19, 18, 0.8);
+  --color-surface-icon-btn-hover: rgba(34, 32, 30, 0.92);
+  --color-surface-ghost-hover: rgba(255, 255, 255, 0.05);
+  --color-surface-nav-hover: rgba(255, 255, 255, 0.06);
+
+  /* Borders & dividers */
+  --color-border-drawer: rgba(255, 255, 255, 0.08);
+  --color-border-hairline: rgba(255, 255, 255, 0.1);
+  --color-border-cta-subtle: rgba(255, 255, 255, 0.12);
+  --color-border-subtle: #32302F;
+  --color-border-control: #494645;
+  --color-border-control-hover: #5D5958;
+
+  /* Neutral ink scale */
+  --color-ink-pure: #FFFFFF;
+  --color-ink-primary: #E7E1DF;
+  --color-ink-muted-landing: #D1CFCC;
+  --color-ink-secondary: #CBC5C3;
+  --color-ink-muted: #AFAAA8;
+  --color-ink-dim: #9E9B97;
+
+  /* ========================================================================
+     10% ACCENT — Brand Crimson & Semantic Highlights
+     Primary CTAs, status indicators, focus rings, hover borders, and links.
+     ======================================================================== */
+  --color-accent-primary: #CC1116;
+  --color-accent-hover: #E0151B;
+  --color-accent-highlight: #FFB4AA;
+
+  /* Crimson alpha scale for feedback banners, focus rings, hovers & glows */
+  --color-accent-alpha-14: rgba(204, 17, 22, 0.14);
+  --color-accent-alpha-18: rgba(204, 17, 22, 0.18);
+  --color-accent-alpha-22: rgba(204, 17, 22, 0.22);
+  --color-accent-alpha-35: rgba(204, 17, 22, 0.35);
+  --color-accent-alpha-45: rgba(204, 17, 22, 0.45);
+  --color-accent-alpha-50: rgba(204, 17, 22, 0.5);
+
+  /* ========================================================================
+     TYPOGRAPHY, ELEVATION, RADII & MOTION TOKENS
+     ======================================================================== */
+  --font-landing: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-ui: 'Instrument Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Mulish', sans-serif;
+  --font-mono: 'Source Code Pro', monospace;
+
+  --shadow-accent-sm: 0 4px 14px var(--color-accent-alpha-35);
+  --shadow-accent-md: 0 6px 20px var(--color-accent-alpha-50);
+  --shadow-focus-accent: 0 0 0 2px var(--color-accent-alpha-22);
+  --shadow-dropdown: 0 16px 40px var(--color-shadow-backdrop);
+  --text-shadow-showcase-sm: 0 1px 3px var(--color-shadow-scrim-strong);
+  --text-shadow-showcase-hero: 0 1px 3px var(--color-shadow-scrim-strong), 0 2px 16px var(--color-shadow-scrim-md);
+
+  --radius-xs: 4px;
+  --radius-sm: 8px;
+  --radius-md: 10px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-circle-btn: 26px;
+  --radius-pill: 9999px;
+
+  --transition-fast: 0.15s ease;
+  --transition-base: 0.2s ease;
+  --transition-slow: 0.25s ease;
+
+  /* ========================================================================
+     COMPATIBILITY ALIASES (Siklab-IAO/index.html & Siklab-IAO/login.html)
+     Preserves all existing :root variable names across both pages.
+     ======================================================================== */
+  /* Shared aliases */
+  --crimson: var(--color-accent-primary);
+  --white: var(--color-ink-pure);
+
+  /* index.html aliases */
+  --bg-dark: var(--color-canvas-base);
+  --surface: var(--color-surface-card-landing);
+  --surface-2: var(--color-surface-elevated);
+  --crimson-soft: var(--color-accent-alpha-18);
+  --text-dim: var(--color-ink-dim);
+  --border: var(--color-border-hairline);
+
+  /* login.html aliases */
+  --bg-showcase: var(--color-canvas-showcase);
+  --bg-auth: var(--color-canvas-auth);
+  --card-bg: var(--color-surface-card);
+  --btn-secondary-bg: var(--color-surface-control);
+  --border-subtle: var(--color-border-subtle);
+  --border-control: var(--color-border-control);
+  --crimson-hover: var(--color-accent-hover);
+  --text-primary: var(--color-ink-primary);
+  --text-secondary: var(--color-ink-secondary);
+  /* Note: index.html originally used #D1CFCC (--color-ink-muted-landing);
+     login.html uses #AFAAA8 (--color-ink-muted). Alias defaults to #AFAAA8
+     and exposes --text-muted-landing for explicit landing-page adoption. */
+  --text-muted: var(--color-ink-muted);
+  --text-muted-landing: var(--color-ink-muted-landing);
+  --accent-salmon: var(--color-accent-highlight);
+}
+
+/* Reinforce subtle borders and muted inks when user requests higher contrast */
+@media (prefers-contrast: more) {
+  :root {
+    --color-border-drawer: rgba(255, 255, 255, 0.28);
+    --color-border-hairline: rgba(255, 255, 255, 0.35);
+    --color-border-cta-subtle: rgba(255, 255, 255, 0.4);
+    --color-border-subtle: #686462;
+    --color-border-control: #8A8583;
+    --color-ink-dim: #C7C4C0;
+    --color-ink-muted: #D6D1CF;
+  }
+}
+
+/* System-color fallbacks for Windows High Contrast / Forced Colors Mode */
+@media (forced-colors: active) {
+  :root {
+    --color-canvas-base: Canvas;
+    --color-canvas-showcase: Canvas;
+    --color-canvas-auth: Canvas;
+    --color-surface-card-landing: Canvas;
+    --color-surface-elevated: Canvas;
+    --color-surface-card: Canvas;
+    --color-surface-control: ButtonFace;
+    --color-surface-control-hover: ButtonFace;
+    --color-border-hairline: CanvasText;
+    --color-border-subtle: CanvasText;
+    --color-border-control: ButtonText;
+    --color-ink-pure: CanvasText;
+    --color-ink-primary: CanvasText;
+    --color-ink-secondary: CanvasText;
+    --color-ink-muted: GrayText;
+    --color-ink-muted-landing: CanvasText;
+    --color-ink-dim: GrayText;
+    --color-accent-primary: Highlight;
+    --color-accent-hover: Highlight;
+    --color-accent-highlight: LinkText;
+  }
+}
