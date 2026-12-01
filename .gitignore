@@ -1,0 +1,3 @@
+project_siklab/__pycache__/*.pyc
+siklab_aio/db.sqlite3
+
