@@ -1,3 +1,4 @@
+{% load static %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -6,7 +7,7 @@
 <title>SIKLAB.AIO — Operator Login</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="icon" href="assets/logo-icon.png" type="image/svg+xml">
+<link rel="icon" href="{% static 'dashboard/assets/logo-icon.png' %}" type="image/svg+xml">
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Mulish:wght@700;800&family=Source+Code+Pro:wght@500&display=swap" rel="stylesheet">
 <style>
   :root {
@@ -642,8 +643,8 @@
   <aside class="showcase-panel" aria-label="Dispatch system overview">
     <!-- Header - Brand Mark (#17:1200) -->
     <div class="showcase-header">
-      <a href="index.html" class="brand-link" aria-label="Back to SIKLAB.AIO Home">
-        <img class="brand-icon" src="assets/logo-icon.png" width="40" height="40" alt="">
+      <a href="{% url 'dashboard:index' %}" class="brand-link" aria-label="Back to SIKLAB.AIO Home">
+        <img class="brand-icon" src="{% static 'dashboard/assets/logo-icon.png' %}" width="40" height="40" alt="">
         <span class="brand-name">SIKLAB.AIO</span>
       </a>
 
@@ -662,7 +663,7 @@
         muted
         playsinline
       >
-        <source src="assets/large-silab.aio-24819-og2ao1.mp4" type="video/mp4">
+        <source src="{% static 'dashboard/assets/large-silab.aio-24819-og2ao1.mp4' %}" type="video/mp4">
       </video>
     </div>
 
@@ -692,7 +693,7 @@
             <label class="field-label" for="operator-email">Operator ID or Email</label>
             <div class="input-group">
               <span class="input-icon-left" aria-hidden="true">
-                <img src="assets/icon-mail.svg" width="16" height="13" alt="">
+                <img src="{% static 'dashboard/assets/icon-mail.svg' %}" width="16" height="13" alt="">
               </span>
               <input
                 class="form-input"
@@ -714,7 +715,7 @@
             </div>
             <div class="input-group">
               <span class="input-icon-left" aria-hidden="true">
-                <img src="assets/icon-lock.svg" width="13" height="17" alt="">
+                <img src="{% static 'dashboard/assets/icon-lock.svg' %}" width="13" height="17" alt="">
               </span>
               <input
                 class="form-input form-input--password"
@@ -732,7 +733,7 @@
                 aria-label="Show passcode"
                 aria-pressed="false"
               >
-                <img src="assets/icon-eye.svg" width="18" height="12" alt="">
+                <img src="{% static 'dashboard/assets/icon-eye.svg' %}" width="18" height="12" alt="">
               </button>
             </div>
           </div>
@@ -748,7 +749,7 @@
           <!-- Primary Button (#17:1255) -->
           <button class="btn btn-primary" type="submit">
             <span class="btn-icon-wrap" aria-hidden="true">
-              <img src="assets/icon-signin.svg" width="13" height="16" alt="">
+              <img src="{% static 'dashboard/assets/icon-signin.svg' %}" width="13" height="16" alt="">
             </span>
             <span>Sign In to Dispatch</span>
           </button>
@@ -764,7 +765,7 @@
         <!-- Secondary Button (#17:1265) -->
         <button class="btn btn-secondary" type="button" id="sso-signin-btn">
           <span class="btn-icon-wrap" aria-hidden="true">
-            <img src="assets/icon-sso.svg" width="16" height="16" alt="">
+            <img src="{% static 'dashboard/assets/icon-sso.svg' %}" width="16" height="16" alt="">
           </span>
           <span>Sign in with SSO</span>
         </button>

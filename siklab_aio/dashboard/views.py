@@ -1,5 +1,11 @@
 from django.shortcuts import render
 
-# Create your views here.
+
 def index(request):
-    return render(request, "index.html")
+    """Render the SIKLAB.AIO landing page."""
+    return render(request, "dashboard/index.html")
+
+
+def login_view(request):
+    """Render the SIKLAB.AIO operator login page."""
+    return render(request, "dashboard/login.html")
