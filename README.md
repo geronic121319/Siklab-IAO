@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="[assets/logo-icon.svg](https://www.siklab-aio.org/assets/logo-icon.png)" alt="SIKLAB.AIO Logo" width="84" height="84" />
+  <img src="https://www.siklab-aio.org/assets/logo-icon.png" alt="SIKLAB.AIO Logo" width="84" height="84" />
 
   # SIKLAB.AIO
   ### Real-Time Fire Severity Scaling via a Two-Stage YOLOv8 & MobileNetV3-GRU Visual Calorimetry System with Whole-Philippines GIS & Weather-Aware BFP Alarm Dispatch
