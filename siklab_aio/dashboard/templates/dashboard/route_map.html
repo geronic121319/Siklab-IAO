@@ -1,0 +1,616 @@
+{% extends "dashboard/base_app.html" %}
+{% load static %}
+
+{% block title %}SIKLAB.AIO — Route &amp; Access Map{% endblock %}
+
+{% block head_extra %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+{% endblock %}
+
+{% block page_css %}
+<style>
+  .eyebrow-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .incident-switcher {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-top: 8px;
+  }
+
+  .switcher-pill {
+    padding: 4px 10px;
+    border-radius: 9999px;
+    border: 1px solid var(--color-border-subtle);
+    background-color: var(--color-surface-card);
+    color: var(--color-ink-muted);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 500;
+    transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+  }
+
+  .switcher-pill:hover {
+    color: var(--color-ink-primary);
+    border-color: var(--color-border-control);
+  }
+
+  .switcher-pill.is-active {
+    background-color: var(--nav-active-bg);
+    border-color: var(--color-border-control);
+    color: var(--color-ink-primary);
+  }
+
+  /* Main 12-Col Grid (#17:1322) */
+  .route-grid {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 24px;
+    align-items: start;
+  }
+
+  .nav-map-panel {
+    grid-column: span 8;
+  }
+
+  .sidebar-stack {
+    grid-column: span 4;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+
+  /* Route Mode Toggle (#17:1330) */
+  .route-toggle-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .route-toggle-btn {
+    padding: 5px 14px;
+    border-radius: 4px;
+    border: none;
+    background: transparent;
+    color: var(--color-ink-muted);
+    font-family: var(--font-ui);
+    font-weight: 500;
+    font-size: 12px;
+    line-height: 16px;
+    letter-spacing: 0.0167em;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+
+  .route-toggle-btn:hover {
+    color: var(--color-ink-primary);
+  }
+
+  .route-toggle-btn.is-active {
+    background-color: var(--nav-active-bg);
+    color: var(--color-ink-primary);
+  }
+
+  /* Navigation Map Canvas (#17:1337) */
+  .nav-map-stage {
+    position: relative;
+    height: 443px;
+    background-color: var(--color-canvas-showcase);
+    overflow: hidden;
+  }
+
+  .nav-map-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 1;
+  }
+
+  .nav-map-fallback {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 0;
+  }
+
+  .nav-map-scrim {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 250;
+    background: linear-gradient(
+      0deg,
+      rgba(16, 14, 13, 0.9) 0%,
+      rgba(16, 14, 13, 0) 50%,
+      rgba(16, 14, 13, 0.25) 100%
+    );
+  }
+
+  .route-legend {
+    position: absolute;
+    top: 16px;
+    left: 16px;
+    z-index: 300;
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 16px;
+    padding: 8px 16px;
+    background-color: rgba(16, 14, 13, 0.9);
+    border: 1px solid var(--color-border-control);
+    border-radius: 8px;
+    backdrop-filter: blur(6px);
+  }
+
+  .legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 500;
+    font-size: 12px;
+    line-height: 16px;
+    letter-spacing: 0.0167em;
+  }
+
+  .legend-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 9999px;
+    flex-shrink: 0;
+  }
+
+  .legend-dot--blue { background-color: var(--info-blue); }
+  .legend-dot--crimson { background-color: var(--color-accent-primary); }
+
+  .route-telemetry-overlay {
+    position: absolute;
+    left: 16px;
+    right: 16px;
+    bottom: 16px;
+    z-index: 300;
+    padding: 16px;
+    background-color: rgba(16, 14, 13, 0.9);
+    border: 1px solid var(--color-border-control);
+    border-radius: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    backdrop-filter: blur(6px);
+  }
+
+  .telemetry-top-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .telemetry-title {
+    font-weight: 600;
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--color-ink-primary);
+  }
+
+  .telemetry-detail {
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--color-ink-secondary);
+  }
+
+  /* Truck Clearance Card (#17:1358) */
+  .clearance-body {
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .clearance-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .clearance-label {
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--color-ink-muted);
+  }
+
+  /* Turn-by-Turn List (#17:1380) */
+  .steps-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .step-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+    padding: 16px 20px;
+    border-top: 1px solid var(--color-border-subtle);
+  }
+
+  .step-item:first-child {
+    border-top: none;
+  }
+
+  .step-icon-box {
+    width: 18px;
+    height: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+
+  .step-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .step-instruction {
+    font-weight: 600;
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--color-ink-primary);
+  }
+
+  .route-sent-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 10px;
+    border-radius: 9999px;
+    background-color: rgba(166, 200, 255, 0.14);
+    color: var(--info-blue);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 500;
+  }
+
+  @media (max-width: 1080px) {
+    .nav-map-panel,
+    .sidebar-stack {
+      grid-column: span 12;
+    }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+{% if incident %}
+<!-- Section - Page Header (#17:1306) -->
+<section class="page-header">
+  <div class="page-header-copy">
+    <div class="eyebrow-row">
+      <span class="mono-label {% if incident.is_high_severity %}text-salmon{% else %}text-secondary{% endif %}">
+        {{ incident.code }} · {{ incident.severity_label }}
+      </span>
+      <span class="mono-label text-muted">
+        {{ incident.trucks_needed }} FIRE {{ incident.truck_word }} NEEDED
+      </span>
+      {% if incident.route_sent_to_trucks %}
+        <span class="route-sent-pill">ROUTE TRANSMITTED</span>
+      {% endif %}
+    </div>
+
+    <h1 class="page-title">Route Access &amp; Navigation</h1>
+    <p class="page-subtitle">{{ incident.location_name }} · Fire truck clearance verification and AI bypass routing.</p>
+
+    <div class="incident-switcher" aria-label="Switch active incident route">
+      {% for item in incidents %}
+        <a
+          class="switcher-pill{% if item.code == incident.code %} is-active{% endif %}"
+          href="{% url 'dashboard:route_detail' item.code %}"
+        >
+          {{ item.code }} · {{ item.short_location }}
+        </a>
+      {% endfor %}
+    </div>
+  </div>
+
+  <form method="post" action="{% url 'dashboard:send_route' incident.code %}" id="send-route-form">
+    {% csrf_token %}
+    <input type="hidden" name="route_mode" id="send-route-mode-input" value="bypass">
+    <button class="btn btn-primary" type="submit">
+      <img src="{% static 'dashboard/assets/icon-send-route.svg' %}" width="13" height="16" alt="">
+      <span>Send Route to Trucks</span>
+    </button>
+  </form>
+</section>
+
+<!-- Section - Main 12-Col Grid: Interactive GPS Map + Clearance & Turn-by-Turn (#17:1322) -->
+<section class="route-grid">
+  <!-- Left 8 Cols: Navigation Map (#17:1323) -->
+  <div class="panel-card nav-map-panel">
+    <div class="panel-header">
+      <div class="panel-title-wrap">
+        <img src="{% static 'dashboard/assets/icon-nav-map.svg' %}" width="16" height="16" alt="">
+        <h2 class="panel-title">Truck Navigation Map</h2>
+      </div>
+
+      <div class="route-toggle-group" role="group" aria-label="Select dispatch route">
+        <button class="route-toggle-btn is-active" type="button" data-route-mode="bypass">
+          AI Bypass (Clear)
+        </button>
+        <button class="route-toggle-btn" type="button" data-route-mode="direct">
+          {% if incident.route_accessible %}Direct (Clear){% else %}Direct (Blocked){% endif %}
+        </button>
+      </div>
+    </div>
+
+    <div class="nav-map-stage">
+      <!-- Offline dark tactical SVG fallback -->
+      <svg class="nav-map-fallback" viewBox="0 0 820 443" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <rect width="820" height="443" fill="#100E0D"/>
+        <g stroke="#242120" stroke-width="1">
+          <path d="M0 74 H820 M0 148 H820 M0 222 H820 M0 296 H820 M0 370 H820"/>
+          <path d="M102 0 V443 M204 0 V443 M306 0 V443 M408 0 V443 M510 0 V443 M612 0 V443 M714 0 V443"/>
+        </g>
+        <path d="M110 315 L230 220 L420 140 L635 165" fill="none" stroke="#A6C8FF" stroke-width="4" opacity="0.9"/>
+        <path d="M110 315 L360 250 L635 165" fill="none" stroke="#CC1116" stroke-width="3" stroke-dasharray="8 8" opacity="0.8"/>
+        <circle cx="635" cy="165" r="34" fill="rgba(204,17,22,0.2)"/>
+        <circle cx="635" cy="165" r="8" fill="#CC1116"/>
+      </svg>
+
+      <div id="route-leaflet-map" class="nav-map-canvas" aria-label="Interactive truck navigation map"></div>
+      <div class="nav-map-scrim" aria-hidden="true"></div>
+
+      <!-- Top-left Route Legend (#17:1340) -->
+      <div class="route-legend">
+        <span class="legend-item">
+          <span class="legend-dot legend-dot--blue" aria-hidden="true"></span>
+          <span>Accessible Route</span>
+        </span>
+        <span class="legend-item text-secondary">
+          <span class="legend-dot legend-dot--crimson" aria-hidden="true"></span>
+          <span>Blocked ({{ incident.lane_width_m }}m)</span>
+        </span>
+      </div>
+
+      <!-- Bottom Active Route Telemetry Overlay (#17:1349) -->
+      <div class="route-telemetry-overlay">
+        <div class="telemetry-top-row">
+          <span class="telemetry-title" id="telemetry-route-name">{{ incident.bypass_route_name }}</span>
+          <span class="mono-label text-blue" id="telemetry-route-eta">
+            ACCESSIBLE · ETA {{ incident.bypass_eta }}
+          </span>
+        </div>
+        <span class="telemetry-detail" id="telemetry-route-detail">
+          {{ incident.bypass_distance_km }} km total · {{ incident.bypass_min_lane_m }}m min lane width · {{ incident.hydrant_info }}
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right 4 Cols: Clearance Check + Turn-by-Turn (#17:1357) -->
+  <div class="sidebar-stack">
+    <!-- Vehicle Clearance Card (#17:1358) -->
+    <section class="panel-card">
+      <div class="panel-header">
+        <h2 class="panel-title">Truck Clearance</h2>
+        <span class="mono-label text-blue" id="clearance-badge">PASS</span>
+      </div>
+      <div class="clearance-body">
+        <div class="clearance-row">
+          <span class="clearance-label">Min Lane Width</span>
+          <span class="mono-label" id="clearance-lane">{{ incident.bypass_min_lane_m }}m (Req 3.5m)</span>
+        </div>
+        <div class="clearance-row">
+          <span class="clearance-label">Bridge Load Limit</span>
+          <span class="mono-label">{{ incident.bridge_load_limit_t }}t (Truck {{ incident.truck_weight_t }}t)</span>
+        </div>
+        <div class="clearance-row">
+          <span class="clearance-label">Overhead Clearance</span>
+          <span class="mono-label">{{ incident.overhead_clearance_m }}m Clear</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Turn-by-Turn Steps (#17:1380) -->
+    <section class="panel-card">
+      <div class="panel-header">
+        <h2 class="panel-title">Turn-by-Turn</h2>
+        <span class="mono-label text-muted">{{ incident.turn_steps_json|length }} STEPS</span>
+      </div>
+      <ol class="steps-list">
+        {% for step in incident.turn_steps_json %}
+        <li class="step-item">
+          <span class="step-icon-box" aria-hidden="true">
+            {% if step.icon == "right" %}
+              <img src="{% static 'dashboard/assets/icon-step-right.svg' %}" width="12" height="12" alt="">
+            {% elif step.icon == "stage" %}
+              <img src="{% static 'dashboard/assets/icon-step-stage.svg' %}" width="13" height="15" alt="">
+            {% else %}
+              <img src="{% static 'dashboard/assets/icon-step-straight.svg' %}" width="8" height="15" alt="">
+            {% endif %}
+          </span>
+          <div class="step-copy">
+            <span class="step-instruction">{{ step.instruction }}</span>
+            <span class="mono-label text-muted">{{ step.detail }}</span>
+          </div>
+        </li>
+        {% endfor %}
+      </ol>
+    </section>
+  </div>
+</section>
+
+{{ route_map_payload|json_script:"route-map-payload" }}
+{% else %}
+<section class="panel-card">
+  <div class="panel-header">
+    <h2 class="panel-title">No Incidents Available</h2>
+  </div>
+  <div class="clearance-body">
+    <p class="page-subtitle">Seed incidents in SQLite with <code>python manage.py seed_dashboard</code>.</p>
+  </div>
+</section>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script>
+  (function () {
+    var payloadEl = document.getElementById('route-map-payload');
+    if (!payloadEl) return;
+    var payload = JSON.parse(payloadEl.textContent);
+    var inc = payload.incident;
+    if (!inc) return;
+
+    var toggleBtns = document.querySelectorAll('.route-toggle-btn');
+    var modeInput = document.getElementById('send-route-mode-input');
+    var routeNameEl = document.getElementById('telemetry-route-name');
+    var routeEtaEl = document.getElementById('telemetry-route-eta');
+    var routeDetailEl = document.getElementById('telemetry-route-detail');
+    var clearanceBadgeEl = document.getElementById('clearance-badge');
+    var clearanceLaneEl = document.getElementById('clearance-lane');
+
+    var bypassLine = null;
+    var directLine = null;
+
+    function setRouteMode(mode) {
+      if (modeInput) modeInput.value = mode;
+      toggleBtns.forEach(function (btn) {
+        btn.classList.toggle('is-active', btn.getAttribute('data-route-mode') === mode);
+      });
+
+      if (mode === 'bypass') {
+        if (routeNameEl) routeNameEl.textContent = inc.bypass_route_name;
+        if (routeEtaEl) {
+          routeEtaEl.textContent = 'ACCESSIBLE · ETA ' + inc.bypass_eta;
+          routeEtaEl.className = 'mono-label text-blue';
+        }
+        if (routeDetailEl) {
+          routeDetailEl.textContent =
+            inc.bypass_distance_km + ' km total · ' + inc.bypass_min_lane_m + 'm min lane width · ' + inc.hydrant_info;
+        }
+        if (clearanceBadgeEl) {
+          clearanceBadgeEl.textContent = 'PASS';
+          clearanceBadgeEl.className = 'mono-label text-blue';
+        }
+        if (clearanceLaneEl) {
+          clearanceLaneEl.textContent = inc.bypass_min_lane_m + 'm (Req 3.5m)';
+          clearanceLaneEl.className = 'mono-label';
+        }
+      } else {
+        var blocked = !inc.route_accessible;
+        if (routeNameEl) {
+          routeNameEl.textContent = blocked
+            ? 'Direct via ' + inc.location_name + ' (Blocked)'
+            : 'Direct via ' + inc.location_name;
+        }
+        if (routeEtaEl) {
+          routeEtaEl.textContent = blocked
+            ? 'BLOCKED · ' + inc.direct_route_eta
+            : 'ACCESSIBLE · ETA ' + inc.direct_route_eta;
+          routeEtaEl.className = blocked ? 'mono-label text-blocked' : 'mono-label text-blue';
+        }
+        if (routeDetailEl) {
+          routeDetailEl.textContent =
+            inc.direct_route_distance_km + ' km total · ' + inc.direct_route_blocker;
+        }
+        if (clearanceBadgeEl) {
+          clearanceBadgeEl.textContent = blocked ? 'BLOCKED' : 'PASS';
+          clearanceBadgeEl.className = blocked ? 'mono-label text-blocked' : 'mono-label text-blue';
+        }
+        if (clearanceLaneEl) {
+          clearanceLaneEl.textContent = inc.lane_width_m + 'm (Req 3.5m)';
+          clearanceLaneEl.className = blocked ? 'mono-label text-blocked' : 'mono-label';
+        }
+      }
+
+      if (bypassLine && directLine) {
+        if (mode === 'bypass') {
+          bypassLine.setStyle({ weight: 5, opacity: 0.95 });
+          directLine.setStyle({ weight: 2.5, opacity: 0.55 });
+        } else {
+          bypassLine.setStyle({ weight: 2.5, opacity: 0.45 });
+          directLine.setStyle({ weight: 5, opacity: 0.95 });
+        }
+      }
+    }
+
+    toggleBtns.forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        setRouteMode(btn.getAttribute('data-route-mode'));
+      });
+    });
+
+    if (window.L) {
+      var map = L.map('route-leaflet-map', {
+        zoomControl: true,
+        scrollWheelZoom: false
+      }).setView([inc.lat, inc.lng], 15);
+
+      L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+        attribution: '&copy; OpenStreetMap &copy; CARTO',
+        subdomains: 'abcd',
+        maxZoom: 19
+      }).addTo(map);
+
+      if (payload.station) {
+        L.circleMarker([payload.station.lat, payload.station.lng], {
+          radius: 7,
+          color: '#A6C8FF',
+          weight: 2,
+          fillColor: '#100E0D',
+          fillOpacity: 1
+        }).addTo(map).bindTooltip('Station 04 Departure', { direction: 'top' });
+      }
+
+      L.circle([inc.lat, inc.lng], {
+        radius: 130,
+        color: '#CC1116',
+        weight: 1,
+        fillColor: '#CC1116',
+        fillOpacity: 0.22
+      }).addTo(map);
+
+      L.circleMarker([inc.lat, inc.lng], {
+        radius: 8,
+        color: '#FFFFFF',
+        weight: 2,
+        fillColor: '#CC1116',
+        fillOpacity: 1
+      }).addTo(map).bindTooltip(inc.code + ' · ' + inc.location_name, { direction: 'top' });
+
+      if (inc.direct_polyline && inc.direct_polyline.length > 1) {
+        directLine = L.polyline(inc.direct_polyline, {
+          color: '#CC1116',
+          weight: 2.5,
+          opacity: 0.65,
+          dashArray: '8 8'
+        }).addTo(map);
+      }
+
+      if (inc.bypass_polyline && inc.bypass_polyline.length > 1) {
+        bypassLine = L.polyline(inc.bypass_polyline, {
+          color: '#A6C8FF',
+          weight: 5,
+          opacity: 0.95
+        }).addTo(map);
+        map.fitBounds(bypassLine.getBounds(), { padding: [56, 86], maxZoom: 15 });
+      }
+    }
+
+    setRouteMode('bypass');
+  })();
+</script>
+{% endblock %}

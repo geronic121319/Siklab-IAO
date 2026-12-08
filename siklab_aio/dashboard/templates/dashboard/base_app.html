@@ -1,0 +1,474 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{% block title %}SIKLAB.AIO — Dispatch Dashboard{% endblock %}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="icon" href="{% static 'dashboard/assets/logo-icon.png' %}" type="image/png">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Mulish:wght@700;800&family=Source+Code+Pro:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{% static 'dashboard/assets/tokens.css' %}">
+{% block head_extra %}{% endblock %}
+<style>
+  :root {
+    --nav-active-bg: #2C2928;
+    --info-blue: #A6C8FF;
+    --blocked-pink: #FFB4AB;
+    --severity-salmon: #FFB4AA;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    min-height: 100vh;
+    background-color: var(--color-canvas-auth);
+    color: var(--color-ink-primary);
+    font-family: var(--font-ui);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  img, svg {
+    display: block;
+    max-width: 100%;
+  }
+
+  /* ==========================================================================
+     APP SHELL HEADER (Figma #17:989 & #17:1276 — Verbatim Parity)
+     ========================================================================== */
+  .app-header {
+    position: sticky;
+    top: 0;
+    z-index: 500;
+    width: 100%;
+    background-color: var(--color-canvas-showcase);
+    border-bottom: 1px solid var(--color-border-subtle);
+  }
+
+  .app-header-inner {
+    max-width: 1280px;
+    margin: 0 auto;
+    min-height: 64px;
+    padding: 8px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  .brand-nav-group {
+    display: flex;
+    align-items: center;
+    gap: 32px;
+    flex-wrap: wrap;
+  }
+
+  .brand-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    border-radius: 4px;
+    transition: opacity 0.2s ease;
+  }
+
+  .brand-link:hover {
+    opacity: 0.9;
+  }
+
+  .brand-logo {
+    width: 32px;
+    height: 32px;
+    flex-shrink: 0;
+  }
+
+  .brand-wordmark {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 18px;
+    line-height: 26px;
+    letter-spacing: 0.025em;
+    color: var(--color-ink-primary);
+  }
+
+  .primary-nav {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .nav-link {
+    display: inline-flex;
+    align-items: center;
+    padding: 8px 16px;
+    border-radius: 8px;
+    font-family: var(--font-ui);
+    font-weight: 600;
+    font-size: 14px;
+    line-height: 20px;
+    letter-spacing: 0.0071em;
+    color: var(--color-ink-muted);
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+
+  .nav-link:hover {
+    color: var(--color-ink-primary);
+    background-color: rgba(255, 255, 255, 0.05);
+  }
+
+  .nav-link.is-active {
+    background-color: var(--nav-active-bg);
+    color: var(--color-ink-primary);
+  }
+
+  .header-status-group {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .ml-status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 16px;
+    background-color: var(--color-surface-control);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: 9999px;
+  }
+
+  .ml-status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 9999px;
+    background-color: var(--color-accent-primary);
+    flex-shrink: 0;
+  }
+
+  .mono-label {
+    font-family: var(--font-mono);
+    font-weight: 500;
+    font-size: 12px;
+    line-height: 16px;
+    letter-spacing: 0.025em;
+  }
+
+  .ml-status-text {
+    color: var(--color-ink-secondary);
+    white-space: nowrap;
+  }
+
+  .station-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 10px;
+    background-color: var(--color-surface-card);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: 8px;
+    font-weight: 500;
+    font-size: 12px;
+    line-height: 16px;
+    letter-spacing: 0.0167em;
+    color: var(--color-ink-primary);
+  }
+
+  .station-user-tag {
+    color: var(--color-ink-muted);
+    font-family: var(--font-mono);
+    font-size: 11px;
+  }
+
+  .logout-form {
+    margin: 0;
+  }
+
+  .logout-btn {
+    padding: 6px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--color-border-control);
+    background-color: var(--color-surface-control);
+    color: var(--color-ink-secondary);
+    font-family: var(--font-ui);
+    font-weight: 500;
+    font-size: 12px;
+    line-height: 16px;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  }
+
+  .logout-btn:hover {
+    background-color: var(--color-surface-control-hover);
+    border-color: var(--color-border-control-hover);
+    color: var(--color-ink-primary);
+  }
+
+  /* ==========================================================================
+     MAIN SHELL & SHARED COMPONENTS
+     ========================================================================== */
+  .app-main {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 32px 24px 64px;
+    display: flex;
+    flex-direction: column;
+    gap: 32px;
+  }
+
+  .toast-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .toast-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 16px;
+    border-radius: 8px;
+    background-color: rgba(166, 200, 255, 0.12);
+    border: 1px solid rgba(166, 200, 255, 0.4);
+    color: var(--color-ink-primary);
+    font-size: 14px;
+    line-height: 20px;
+  }
+
+  .toast-banner--error {
+    background-color: rgba(204, 17, 22, 0.14);
+    border-color: rgba(204, 17, 22, 0.45);
+  }
+
+  .page-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  .page-header-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .page-title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 32px;
+    line-height: 40px;
+    letter-spacing: -0.0156em;
+    color: var(--color-ink-primary);
+  }
+
+  .page-subtitle {
+    margin: 0;
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--color-ink-muted);
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 12px 24px;
+    border-radius: 8px;
+    font-family: var(--font-ui);
+    font-weight: 600;
+    font-size: 14px;
+    line-height: 20px;
+    letter-spacing: 0.0071em;
+    cursor: pointer;
+    border: none;
+    transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+    white-space: nowrap;
+  }
+
+  .btn:active {
+    transform: translateY(1px);
+  }
+
+  .btn-primary {
+    background-color: var(--color-accent-primary);
+    color: var(--color-ink-pure);
+  }
+
+  .btn-primary:hover {
+    background-color: var(--color-accent-hover);
+  }
+
+  .btn-secondary {
+    background-color: var(--color-surface-control);
+    color: var(--color-ink-primary);
+    border: 1px solid var(--color-border-control);
+  }
+
+  .btn-secondary:hover {
+    background-color: var(--color-surface-control-hover);
+    border-color: var(--color-border-control-hover);
+  }
+
+  .btn-sm {
+    padding: 8px 16px;
+    font-weight: 500;
+    font-size: 12px;
+    line-height: 16px;
+    letter-spacing: 0.0167em;
+  }
+
+  .panel-card {
+    background-color: var(--color-surface-card);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 16px 24px;
+    border-bottom: 1px solid var(--color-border-subtle);
+  }
+
+  .panel-title-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .panel-title {
+    margin: 0;
+    font-family: var(--font-ui);
+    font-weight: 600;
+    font-size: 18px;
+    line-height: 26px;
+    color: var(--color-ink-primary);
+  }
+
+  .text-muted { color: var(--color-ink-muted); }
+  .text-secondary { color: var(--color-ink-secondary); }
+  .text-salmon { color: var(--severity-salmon); }
+  .text-blocked { color: var(--blocked-pink); }
+  .text-blue { color: var(--info-blue); }
+
+  /* Leaflet dark theme overrides */
+  .leaflet-container {
+    background-color: #100E0D !important;
+    font-family: var(--font-ui) !important;
+  }
+
+  .leaflet-control-attribution {
+    background: rgba(16, 14, 13, 0.72) !important;
+    color: #AFAAA8 !important;
+    font-size: 10px !important;
+  }
+
+  .leaflet-control-attribution a {
+    color: #CBC5C3 !important;
+  }
+
+  .leaflet-bar a {
+    background-color: #1D1B1A !important;
+    color: #E7E1DF !important;
+    border-color: #32302F !important;
+  }
+
+  .leaflet-bar a:hover {
+    background-color: #2C2928 !important;
+  }
+
+  @media (max-width: 768px) {
+    .app-header-inner {
+      padding: 10px 16px;
+    }
+    .brand-nav-group {
+      gap: 16px;
+    }
+    .app-main {
+      padding: 20px 16px 48px;
+      gap: 24px;
+    }
+    .page-title {
+      font-size: 26px;
+      line-height: 34px;
+    }
+  }
+</style>
+{% block page_css %}{% endblock %}
+</head>
+<body>
+
+<header class="app-header">
+  <div class="app-header-inner">
+    <div class="brand-nav-group">
+      <a class="brand-link" href="{% url 'dashboard:home' %}" aria-label="SIKLAB.AIO Dispatch Overview">
+        <img class="brand-logo" src="{% static 'dashboard/assets/logo-icon.png' %}" width="32" height="32" alt="">
+        <span class="brand-wordmark">SIKLAB.AIO</span>
+      </a>
+
+      <nav class="primary-nav" aria-label="Primary navigation">
+        <a class="nav-link{% if active_nav == 'overview' %} is-active{% endif %}" href="{% url 'dashboard:home' %}">Overview</a>
+        <a class="nav-link{% if active_nav == 'incidents' %} is-active{% endif %}" href="{% url 'dashboard:routes' %}">Incidents</a>
+        <a class="nav-link{% if active_nav == 'sensors' %} is-active{% endif %}" href="{% url 'dashboard:sensors' %}">Sensors</a>
+        <a class="nav-link{% if active_nav == 'units' %} is-active{% endif %}" href="{% url 'dashboard:units' %}">Units</a>
+      </nav>
+    </div>
+
+    <div class="header-status-group">
+      <div class="ml-status-pill" role="status">
+        <span class="ml-status-dot" aria-hidden="true"></span>
+        <span class="mono-label ml-status-text">ML-CORE · 142 ONLINE</span>
+      </div>
+
+      <div class="station-chip" title="Signed in as {{ request.user.username }}">
+        <img src="{% static 'dashboard/assets/icon-station.svg' %}" width="13" height="14" alt="">
+        <span>Station 04</span>
+        <span class="station-user-tag">({{ request.user.username }})</span>
+      </div>
+
+      <form class="logout-form" method="post" action="{% url 'dashboard:logout' %}">
+        {% csrf_token %}
+        <button class="logout-btn" type="submit">Sign Out</button>
+      </form>
+    </div>
+  </div>
+</header>
+
+<main class="app-main">
+  {% if messages %}
+    <div class="toast-stack" role="status" aria-live="polite">
+      {% for message in messages %}
+        <div class="toast-banner{% if 'error' in message.tags %} toast-banner--error{% endif %}">
+          <span>{{ message }}</span>
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  {% block content %}{% endblock %}
+</main>
+
+{% block scripts %}{% endblock %}
+</body>
+</html>

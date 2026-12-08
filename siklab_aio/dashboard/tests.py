@@ -6,6 +6,8 @@ from django.core.management import call_command
 from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
 
+from .models import CameraSensor, DispatchEvent, FireUnit, Incident
+
 
 class DashboardViewTests(SimpleTestCase):
     """Verify dashboard page routing, template rendering, and static asset references."""
@@ -39,6 +41,14 @@ class DashboardViewTests(SimpleTestCase):
             "dashboard/assets/icon-signin.svg",
             "dashboard/assets/icon-sso.svg",
             "dashboard/assets/tokens.css",
+            "dashboard/assets/icon-station.svg",
+            "dashboard/assets/icon-dispatch.svg",
+            "dashboard/assets/icon-map-grid.svg",
+            "dashboard/assets/icon-send-route.svg",
+            "dashboard/assets/icon-nav-map.svg",
+            "dashboard/assets/icon-step-straight.svg",
+            "dashboard/assets/icon-step-right.svg",
+            "dashboard/assets/icon-step-stage.svg",
         ]
         for asset in assets:
             with self.subTest(asset=asset):
@@ -108,7 +118,8 @@ class DashboardAuthTests(TestCase):
         response = self.client.get(reverse("dashboard:home"))
         self.assertEqual(response.status_code, 200)
         self.assertTemplateUsed(response, "dashboard/dashboard.html")
-        self.assertContains(response, "Welcome, admin")
+        self.assertContains(response, "Dispatch Overview")
+        self.assertContains(response, "(admin)")
         self.assertContains(response, f'action="{reverse("dashboard:logout")}"')
 
     def test_authenticated_user_visiting_login_redirects_to_dashboard(self):
@@ -145,3 +156,116 @@ class DashboardAuthTests(TestCase):
 
         follow_up = self.client.get(reverse("dashboard:home"))
         self.assertEqual(follow_up.status_code, 302)
+
+
+class DashboardOperationsTests(TestCase):
+    """Verify SQLite dashboard data seeding, route map, dispatch persistence, sensors, and units."""
+
+    def setUp(self):
+        call_command("seed_admin", stdout=StringIO())
+        call_command("seed_dashboard", stdout=StringIO())
+        self.client.login(username="admin", password="admin")
+
+    def test_seed_dashboard_is_idempotent(self):
+        call_command("seed_dashboard", stdout=StringIO())
+        self.assertEqual(Incident.objects.count(), 3)
+        self.assertEqual(FireUnit.objects.count(), 12)
+        self.assertEqual(CameraSensor.objects.count(), 6)
+
+    def test_dashboard_overview_renders_seeded_incidents_and_kpis(self):
+        response = self.client.get(reverse("dashboard:home"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Active CCTV Alerts")
+        self.assertContains(response, "Trucks Needed (AI)")
+        self.assertContains(response, "12 IN FLEET")
+        self.assertContains(response, "INC-409")
+        self.assertContains(response, "INC-411")
+        self.assertContains(response, "INC-412")
+        self.assertContains(response, "AI Dispatch &amp; Route Plan")
+
+    def test_route_access_map_defaults_to_inc_411_and_loads_specific_code(self):
+        default_resp = self.client.get(reverse("dashboard:routes"))
+        self.assertEqual(default_resp.status_code, 200)
+        self.assertTemplateUsed(default_resp, "dashboard/route_map.html")
+        self.assertContains(default_resp, "INC-411 · CRITICAL")
+        self.assertContains(default_resp, "Pine Ridge Alley")
+        self.assertContains(default_resp, "Bypass via Oakwood Ave (Recommended)")
+        self.assertContains(default_resp, "Truck Clearance")
+        self.assertContains(default_resp, "Turn-by-Turn")
+
+        specific_resp = self.client.get(
+            reverse("dashboard:route_detail", kwargs={"code": "INC-409"})
+        )
+        self.assertEqual(specific_resp.status_code, 200)
+        self.assertContains(specific_resp, "INC-409 · HIGH SEVERITY")
+        self.assertContains(specific_resp, "Warehouse 7B, Dock East")
+
+    def test_dispatch_incident_persists_units_and_event_in_sqlite(self):
+        response = self.client.post(
+            reverse("dashboard:dispatch_incident", kwargs={"code": "INC-409"})
+        )
+        self.assertRedirects(response, reverse("dashboard:home"))
+
+        incident = Incident.objects.get(code="INC-409")
+        self.assertEqual(incident.trucks_dispatched, 3)
+        self.assertEqual(incident.status, Incident.STATUS_DISPATCHED)
+        self.assertEqual(incident.assigned_units.count(), 3)
+        self.assertEqual(
+            FireUnit.objects.filter(status=FireUnit.STATUS_AVAILABLE).count(), 9
+        )
+        self.assertEqual(
+            DispatchEvent.objects.filter(
+                incident=incident, action=DispatchEvent.ACTION_DISPATCH
+            ).count(),
+            1,
+        )
+
+    def test_send_route_to_trucks_persists_reroute_and_en_route_units(self):
+        response = self.client.post(
+            reverse("dashboard:send_route", kwargs={"code": "INC-411"}),
+            {"route_mode": "bypass"},
+        )
+        self.assertRedirects(
+            response, reverse("dashboard:route_detail", kwargs={"code": "INC-411"})
+        )
+
+        incident = Incident.objects.get(code="INC-411")
+        self.assertTrue(incident.route_sent_to_trucks)
+        self.assertIsNotNone(incident.route_sent_at)
+        self.assertEqual(incident.status, Incident.STATUS_REROUTED)
+        self.assertEqual(incident.trucks_dispatched, 2)
+        self.assertEqual(
+            incident.assigned_units.filter(status=FireUnit.STATUS_EN_ROUTE).count(), 2
+        )
+        self.assertEqual(
+            DispatchEvent.objects.filter(
+                incident=incident,
+                action=DispatchEvent.ACTION_SEND_ROUTE,
+                route_mode="bypass",
+            ).count(),
+            1,
+        )
+
+    def test_sensors_and_units_pages_and_unit_release(self):
+        sensors_resp = self.client.get(reverse("dashboard:sensors"))
+        self.assertEqual(sensors_resp.status_code, 200)
+        self.assertContains(sensors_resp, "CCTV-14")
+        self.assertContains(sensors_resp, "CCTV-09")
+
+        self.client.post(
+            reverse("dashboard:dispatch_incident", kwargs={"code": "INC-412"})
+        )
+        units_resp = self.client.get(reverse("dashboard:units"))
+        self.assertEqual(units_resp.status_code, 200)
+        self.assertContains(units_resp, "ENGINE-01")
+        self.assertContains(units_resp, "Recall Unit")
+
+        deployed_unit = FireUnit.objects.filter(status=FireUnit.STATUS_DISPATCHED).first()
+        self.assertIsNotNone(deployed_unit)
+        release_resp = self.client.post(
+            reverse("dashboard:release_unit", kwargs={"unit_id": deployed_unit.id})
+        )
+        self.assertRedirects(release_resp, reverse("dashboard:units"))
+        deployed_unit.refresh_from_db()
+        self.assertEqual(deployed_unit.status, FireUnit.STATUS_AVAILABLE)
+        self.assertIsNone(deployed_unit.assigned_incident)
