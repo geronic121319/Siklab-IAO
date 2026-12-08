@@ -4,7 +4,7 @@
 {% block title %}SIKLAB.AIO — Route &amp; Access Map{% endblock %}
 
 {% block head_extra %}
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+<link rel="stylesheet" href="{% static 'dashboard/vendor/leaflet/leaflet.css' %}">
 {% endblock %}
 
 {% block page_css %}
@@ -100,7 +100,7 @@
   /* Navigation Map Canvas (#17:1337) */
   .nav-map-stage {
     position: relative;
-    height: 443px;
+    height: 500px;
     background-color: var(--color-canvas-showcase);
     overflow: hidden;
   }
@@ -113,37 +113,16 @@
     z-index: 1;
   }
 
-  .nav-map-fallback {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    z-index: 0;
-  }
-
-  .nav-map-scrim {
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    z-index: 250;
-    background: linear-gradient(
-      0deg,
-      rgba(16, 14, 13, 0.9) 0%,
-      rgba(16, 14, 13, 0) 50%,
-      rgba(16, 14, 13, 0.25) 100%
-    );
-  }
-
   .route-legend {
     position: absolute;
-    top: 16px;
-    left: 16px;
-    z-index: 300;
+    top: 12px;
+    left: 52px;
+    z-index: 450;
     display: inline-flex;
     align-items: center;
     flex-wrap: wrap;
-    gap: 16px;
-    padding: 8px 16px;
+    gap: 14px;
+    padding: 7px 14px;
     background-color: rgba(16, 14, 13, 0.9);
     border: 1px solid var(--color-border-control);
     border-radius: 8px;
@@ -167,16 +146,16 @@
     flex-shrink: 0;
   }
 
-  .legend-dot--blue { background-color: var(--info-blue); }
-  .legend-dot--crimson { background-color: var(--color-accent-primary); }
+  .legend-dot--blue { background-color: #2563EB; border: 1.5px solid #FFFFFF; }
+  .legend-dot--crimson { background-color: #DC2626; border: 1.5px solid #FFFFFF; }
 
   .route-telemetry-overlay {
     position: absolute;
-    left: 16px;
-    right: 16px;
-    bottom: 16px;
-    z-index: 300;
-    padding: 16px;
+    left: 14px;
+    right: 14px;
+    bottom: 14px;
+    z-index: 450;
+    padding: 12px 16px;
     background-color: rgba(16, 14, 13, 0.9);
     border: 1px solid var(--color-border-control);
     border-radius: 8px;
@@ -283,6 +262,50 @@
     font-weight: 500;
   }
 
+  .route-header-controls {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .osrm-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 10px;
+    border-radius: 9999px;
+    background-color: rgba(166, 200, 255, 0.12);
+    border: 1px solid rgba(166, 200, 255, 0.35);
+    color: var(--info-blue);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 500;
+  }
+
+  .osrm-pill.is-fallback {
+    background-color: rgba(175, 170, 168, 0.12);
+    border-color: var(--color-border-control);
+    color: var(--color-ink-muted);
+  }
+
+  .refresh-route-btn {
+    padding: 4px 10px;
+    border-radius: 4px;
+    border: 1px solid var(--color-border-control);
+    background-color: var(--color-surface-control);
+    color: var(--color-ink-secondary);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+
+  .refresh-route-btn:hover {
+    background-color: var(--color-surface-control-hover);
+    color: var(--color-ink-primary);
+  }
+
   @media (max-width: 1080px) {
     .nav-map-panel,
     .sidebar-stack {
@@ -344,32 +367,24 @@
         <h2 class="panel-title">Truck Navigation Map</h2>
       </div>
 
-      <div class="route-toggle-group" role="group" aria-label="Select dispatch route">
-        <button class="route-toggle-btn is-active" type="button" data-route-mode="bypass">
-          AI Bypass (Clear)
+      <div class="route-header-controls">
+        <span class="osrm-pill" id="route-osrm-badge">OSRM · SYNCING</span>
+        <button class="refresh-route-btn" type="button" id="refresh-osrm-btn" title="Fetch fresh route from OSRM">
+          Refresh
         </button>
-        <button class="route-toggle-btn" type="button" data-route-mode="direct">
-          {% if incident.route_accessible %}Direct (Clear){% else %}Direct (Blocked){% endif %}
-        </button>
+        <div class="route-toggle-group" role="group" aria-label="Select dispatch route">
+          <button class="route-toggle-btn is-active" type="button" data-route-mode="bypass">
+            AI Bypass (Clear)
+          </button>
+          <button class="route-toggle-btn" type="button" data-route-mode="direct">
+            {% if incident.route_accessible %}Direct (Clear){% else %}Direct (Blocked){% endif %}
+          </button>
+        </div>
       </div>
     </div>
 
     <div class="nav-map-stage">
-      <!-- Offline dark tactical SVG fallback -->
-      <svg class="nav-map-fallback" viewBox="0 0 820 443" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-        <rect width="820" height="443" fill="#100E0D"/>
-        <g stroke="#242120" stroke-width="1">
-          <path d="M0 74 H820 M0 148 H820 M0 222 H820 M0 296 H820 M0 370 H820"/>
-          <path d="M102 0 V443 M204 0 V443 M306 0 V443 M408 0 V443 M510 0 V443 M612 0 V443 M714 0 V443"/>
-        </g>
-        <path d="M110 315 L230 220 L420 140 L635 165" fill="none" stroke="#A6C8FF" stroke-width="4" opacity="0.9"/>
-        <path d="M110 315 L360 250 L635 165" fill="none" stroke="#CC1116" stroke-width="3" stroke-dasharray="8 8" opacity="0.8"/>
-        <circle cx="635" cy="165" r="34" fill="rgba(204,17,22,0.2)"/>
-        <circle cx="635" cy="165" r="8" fill="#CC1116"/>
-      </svg>
-
-      <div id="route-leaflet-map" class="nav-map-canvas" aria-label="Interactive truck navigation map"></div>
-      <div class="nav-map-scrim" aria-hidden="true"></div>
+      <div id="route-leaflet-map" class="nav-map-canvas" aria-label="Interactive Lipa City truck navigation map"></div>
 
       <!-- Top-left Route Legend (#17:1340) -->
       <div class="route-legend">
@@ -381,6 +396,13 @@
           <span class="legend-dot legend-dot--crimson" aria-hidden="true"></span>
           <span>Blocked ({{ incident.lane_width_m }}m)</span>
         </span>
+      </div>
+
+      <!-- Top-right Map Style Switcher -->
+      <div class="map-style-switcher" role="group" aria-label="Map style">
+        <button class="map-style-btn is-active" type="button" data-map-style="street">Street</button>
+        <button class="map-style-btn" type="button" data-map-style="satellite">Satellite</button>
+        <button class="map-style-btn" type="button" data-map-style="dark">Dark</button>
       </div>
 
       <!-- Bottom Active Route Telemetry Overlay (#17:1349) -->
@@ -426,9 +448,9 @@
     <section class="panel-card">
       <div class="panel-header">
         <h2 class="panel-title">Turn-by-Turn</h2>
-        <span class="mono-label text-muted">{{ incident.turn_steps_json|length }} STEPS</span>
+        <span class="mono-label text-muted" id="turn-steps-count">{{ incident.turn_steps_json|length }} STEPS</span>
       </div>
-      <ol class="steps-list">
+      <ol class="steps-list" id="turn-steps-list">
         {% for step in incident.turn_steps_json %}
         <li class="step-item">
           <span class="step-icon-box" aria-hidden="true">
@@ -465,7 +487,7 @@
 {% endblock %}
 
 {% block scripts %}
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script src="{% static 'dashboard/vendor/leaflet/leaflet.js' %}"></script>
 <script>
   (function () {
     var payloadEl = document.getElementById('route-map-payload');
@@ -481,11 +503,109 @@
     var routeDetailEl = document.getElementById('telemetry-route-detail');
     var clearanceBadgeEl = document.getElementById('clearance-badge');
     var clearanceLaneEl = document.getElementById('clearance-lane');
+    var osrmBadgeEl = document.getElementById('route-osrm-badge');
+    var refreshBtn = document.getElementById('refresh-osrm-btn');
+    var stepsListEl = document.getElementById('turn-steps-list');
+    var stepsCountEl = document.getElementById('turn-steps-count');
 
+    var iconPaths = {
+      straight: "{% static 'dashboard/assets/icon-step-straight.svg' %}",
+      right: "{% static 'dashboard/assets/icon-step-right.svg' %}",
+      stage: "{% static 'dashboard/assets/icon-step-stage.svg' %}"
+    };
+
+    var map = null;
+    var bypassGroup = null;
+    var directGroup = null;
     var bypassLine = null;
     var directLine = null;
+    var currentMode = 'bypass';
+    var liveStepsByMode = {
+      bypass: inc.turn_steps || [],
+      direct: inc.turn_steps || []
+    };
+
+    function renderTurnSteps(steps) {
+      if (!stepsListEl || !steps || !steps.length) return;
+      stepsListEl.innerHTML = '';
+      steps.forEach(function (step) {
+        var li = document.createElement('li');
+        li.className = 'step-item';
+
+        var iconBox = document.createElement('span');
+        iconBox.className = 'step-icon-box';
+        iconBox.setAttribute('aria-hidden', 'true');
+
+        var img = document.createElement('img');
+        img.src = iconPaths[step.icon] || iconPaths.straight;
+        img.alt = '';
+        img.width = step.icon === 'stage' ? 13 : (step.icon === 'right' ? 12 : 8);
+        img.height = step.icon === 'right' ? 12 : 15;
+        iconBox.appendChild(img);
+
+        var copy = document.createElement('div');
+        copy.className = 'step-copy';
+
+        var instr = document.createElement('span');
+        instr.className = 'step-instruction';
+        instr.textContent = step.instruction;
+
+        var det = document.createElement('span');
+        det.className = 'mono-label text-muted';
+        det.textContent = step.detail;
+
+        copy.appendChild(instr);
+        copy.appendChild(det);
+        li.appendChild(iconBox);
+        li.appendChild(copy);
+        stepsListEl.appendChild(li);
+      });
+
+      if (stepsCountEl) {
+        stepsCountEl.textContent = steps.length + (steps.length === 1 ? ' STEP' : ' STEPS');
+      }
+    }
+
+    function drawPolylines() {
+      if (!map || !window.L) return;
+      if (directGroup) map.removeLayer(directGroup);
+      if (bypassGroup) map.removeLayer(bypassGroup);
+      directLine = null;
+      bypassLine = null;
+
+      if (inc.direct_polyline && inc.direct_polyline.length > 1) {
+        var directCasing = L.polyline(inc.direct_polyline, {
+          color: '#FFFFFF',
+          weight: 7,
+          opacity: 0.75
+        });
+        directLine = L.polyline(inc.direct_polyline, {
+          color: '#DC2626',
+          weight: currentMode === 'direct' ? 5 : 3,
+          opacity: currentMode === 'direct' ? 1 : 0.65,
+          dashArray: '9 7'
+        });
+        directGroup = L.layerGroup([directCasing, directLine]).addTo(map);
+      }
+
+      if (inc.bypass_polyline && inc.bypass_polyline.length > 1) {
+        var bypassCasing = L.polyline(inc.bypass_polyline, {
+          color: '#FFFFFF',
+          weight: 8.5,
+          opacity: 0.92
+        });
+        bypassLine = L.polyline(inc.bypass_polyline, {
+          color: '#2563EB',
+          weight: currentMode === 'bypass' ? 5.5 : 3,
+          opacity: currentMode === 'bypass' ? 1 : 0.55
+        });
+        bypassGroup = L.layerGroup([bypassCasing, bypassLine]).addTo(map);
+        map.fitBounds(bypassLine.getBounds(), { paddingTopLeft: [56, 66], paddingBottomRight: [56, 114], maxZoom: 16 });
+      }
+    }
 
     function setRouteMode(mode) {
+      currentMode = mode;
       if (modeInput) modeInput.value = mode;
       toggleBtns.forEach(function (btn) {
         btn.classList.toggle('is-active', btn.getAttribute('data-route-mode') === mode);
@@ -509,6 +629,7 @@
           clearanceLaneEl.textContent = inc.bypass_min_lane_m + 'm (Req 3.5m)';
           clearanceLaneEl.className = 'mono-label';
         }
+        renderTurnSteps(liveStepsByMode.bypass);
       } else {
         var blocked = !inc.route_accessible;
         if (routeNameEl) {
@@ -534,6 +655,7 @@
           clearanceLaneEl.textContent = inc.lane_width_m + 'm (Req 3.5m)';
           clearanceLaneEl.className = blocked ? 'mono-label text-blocked' : 'mono-label';
         }
+        renderTurnSteps(liveStepsByMode.direct);
       }
 
       if (bypassLine && directLine) {
@@ -547,70 +669,137 @@
       }
     }
 
+    function loadLiveOsrm(forceRefresh) {
+      if (osrmBadgeEl) {
+        osrmBadgeEl.textContent = 'OSRM · SYNCING';
+        osrmBadgeEl.classList.remove('is-fallback');
+      }
+      var query = forceRefresh ? '?refresh=1' : '';
+      fetch('/dashboard/api/routes/' + encodeURIComponent(inc.code) + '/' + query)
+        .then(function (resp) { return resp.ok ? resp.json() : null; })
+        .then(function (data) {
+          if (!data) return;
+          var isLive = data.source === 'OSRM_LIVE';
+          if (osrmBadgeEl) {
+            osrmBadgeEl.textContent = isLive ? 'OSRM LIVE' : 'OFFLINE FALLBACK';
+            osrmBadgeEl.classList.toggle('is-fallback', !isLive);
+          }
+
+          if (data.bypass && data.bypass.polyline && data.bypass.polyline.length > 1) {
+            inc.bypass_polyline = data.bypass.polyline;
+            inc.bypass_distance_km = data.bypass.distance_km;
+            inc.bypass_eta = data.bypass.eta;
+            if (data.bypass.steps && data.bypass.steps.length) {
+              liveStepsByMode.bypass = data.bypass.steps;
+            }
+          }
+          if (data.direct && data.direct.polyline && data.direct.polyline.length > 1) {
+            inc.direct_polyline = data.direct.polyline;
+            inc.direct_distance_km = data.direct.distance_km;
+            inc.direct_route_eta = inc.route_accessible
+              ? data.direct.eta
+              : data.direct.eta + ' (BLOCKED)';
+            if (data.direct.steps && data.direct.steps.length) {
+              liveStepsByMode.direct = data.direct.steps;
+            }
+          }
+
+          drawPolylines();
+          setRouteMode(currentMode);
+        })
+        .catch(function () {
+          if (osrmBadgeEl) {
+            osrmBadgeEl.textContent = 'OFFLINE FALLBACK';
+            osrmBadgeEl.classList.add('is-fallback');
+          }
+        });
+    }
+
     toggleBtns.forEach(function (btn) {
       btn.addEventListener('click', function () {
         setRouteMode(btn.getAttribute('data-route-mode'));
       });
     });
 
+    if (refreshBtn) {
+      refreshBtn.addEventListener('click', function () {
+        loadLiveOsrm(true);
+      });
+    }
+
     if (window.L) {
-      var map = L.map('route-leaflet-map', {
+      map = L.map('route-leaflet-map', {
         zoomControl: true,
-        scrollWheelZoom: false
+        scrollWheelZoom: true
       }).setView([inc.lat, inc.lng], 15);
 
-      L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-        attribution: '&copy; OpenStreetMap &copy; CARTO',
-        subdomains: 'abcd',
-        maxZoom: 19
-      }).addTo(map);
+      var tileLayers = {
+        street: L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          attribution: '&copy; OpenStreetMap contributors',
+          maxZoom: 19
+        }),
+        satellite: L.layerGroup([
+          L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+            attribution: 'Tiles &copy; Esri',
+            maxZoom: 19
+          }),
+          L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', {
+            maxZoom: 19,
+            opacity: 0.85
+          })
+        ]),
+        dark: L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+          attribution: '&copy; OpenStreetMap &copy; CARTO',
+          subdomains: 'abcd',
+          maxZoom: 19
+        })
+      };
+
+      var activeTileLayer = tileLayers.street.addTo(map);
+
+      var styleBtns = document.querySelectorAll('.map-style-btn');
+      styleBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var styleKey = btn.getAttribute('data-map-style');
+          if (!tileLayers[styleKey]) return;
+          styleBtns.forEach(function (b) { b.classList.remove('is-active'); });
+          btn.classList.add('is-active');
+          if (activeTileLayer) map.removeLayer(activeTileLayer);
+          activeTileLayer = tileLayers[styleKey].addTo(map);
+        });
+      });
 
       if (payload.station) {
         L.circleMarker([payload.station.lat, payload.station.lng], {
-          radius: 7,
-          color: '#A6C8FF',
-          weight: 2,
-          fillColor: '#100E0D',
+          radius: 9,
+          color: '#FFFFFF',
+          weight: 3,
+          fillColor: '#2563EB',
           fillOpacity: 1
-        }).addTo(map).bindTooltip('Station 04 Departure', { direction: 'top' });
+        }).addTo(map).bindTooltip(payload.station.name + ' (Departure)', { direction: 'top' });
       }
 
       L.circle([inc.lat, inc.lng], {
         radius: 130,
-        color: '#CC1116',
-        weight: 1,
-        fillColor: '#CC1116',
+        color: '#DC2626',
+        weight: 1.5,
+        fillColor: '#DC2626',
         fillOpacity: 0.22
       }).addTo(map);
 
       L.circleMarker([inc.lat, inc.lng], {
-        radius: 8,
+        radius: 9,
         color: '#FFFFFF',
-        weight: 2,
-        fillColor: '#CC1116',
+        weight: 3,
+        fillColor: '#DC2626',
         fillOpacity: 1
       }).addTo(map).bindTooltip(inc.code + ' · ' + inc.location_name, { direction: 'top' });
 
-      if (inc.direct_polyline && inc.direct_polyline.length > 1) {
-        directLine = L.polyline(inc.direct_polyline, {
-          color: '#CC1116',
-          weight: 2.5,
-          opacity: 0.65,
-          dashArray: '8 8'
-        }).addTo(map);
-      }
-
-      if (inc.bypass_polyline && inc.bypass_polyline.length > 1) {
-        bypassLine = L.polyline(inc.bypass_polyline, {
-          color: '#A6C8FF',
-          weight: 5,
-          opacity: 0.95
-        }).addTo(map);
-        map.fitBounds(bypassLine.getBounds(), { padding: [56, 86], maxZoom: 15 });
-      }
+      drawPolylines();
     }
 
     setRouteMode('bypass');
+    loadLiveOsrm(false);
   })();
 </script>
 {% endblock %}

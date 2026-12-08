@@ -8,6 +8,7 @@ This folder records the chronological engineering progress of the SIKLAB.AIO web
 | :--- | :--- | :--- | :--- |
 | **[01 — Simple SQLite Authentication](01-sqlite-authentication.md)** | Local Login & Dashboard Redirect | Completed | Wired Django's built-in `User` model on SQLite (`db.sqlite3`), created the repeatable `seed_admin` (`admin`/`admin`) command, connected the Operator Sign In form, added a protected `/dashboard/` placeholder, and verified with 13 automated tests. |
 | **[02 — Dispatch Dashboard & Route Access Map](02-dashboard-and-dispatch-screens.md)** | Figma Wireframe Implementation + SQLite Operations | Completed | Implemented both Figma screens (**Dispatch Dashboard** `#17:988` and **Route & Access Map** `#17:1275`) plus working **Sensors** and **Units** views, backed by SQLite models (`Incident`, `FireUnit`, `CameraSensor`, `DispatchEvent`), interactive dark Leaflet maps with offline SVG fallback, Figma SVG icons, and 19 passing tests. |
+| **[03 — Live OSRM Road Routing](03-osrm-live-routing.md)** | Keyless Live Road Polylines & Turn-by-Turn ETAs | Completed | Integrated non-blocking public OSRM (`router.project-osrm.org`) routing with 5-minute TTL caching and offline fallback, wired live street-hugging GeoJSON polylines and turn-by-turn steps into both Leaflet maps, and verified with 22 passing tests + live OSRM smoke check. |
 
 ## Quick Local Setup (For Teammates)
 

@@ -1,4 +1,7 @@
+import json
 from io import StringIO
+from unittest.mock import MagicMock, patch
+from urllib.error import URLError
 
 from django.contrib.auth import get_user_model
 from django.contrib.staticfiles import finders
@@ -7,6 +10,7 @@ from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
 
 from .models import CameraSensor, DispatchEvent, FireUnit, Incident
+from .routing import clear_route_cache
 
 
 class DashboardViewTests(SimpleTestCase):
@@ -49,6 +53,8 @@ class DashboardViewTests(SimpleTestCase):
             "dashboard/assets/icon-step-straight.svg",
             "dashboard/assets/icon-step-right.svg",
             "dashboard/assets/icon-step-stage.svg",
+            "dashboard/vendor/leaflet/leaflet.css",
+            "dashboard/vendor/leaflet/leaflet.js",
         ]
         for asset in assets:
             with self.subTest(asset=asset):
@@ -188,8 +194,8 @@ class DashboardOperationsTests(TestCase):
         self.assertEqual(default_resp.status_code, 200)
         self.assertTemplateUsed(default_resp, "dashboard/route_map.html")
         self.assertContains(default_resp, "INC-411 · CRITICAL")
-        self.assertContains(default_resp, "Pine Ridge Alley")
-        self.assertContains(default_resp, "Bypass via Oakwood Ave (Recommended)")
+        self.assertContains(default_resp, "Morada St. Alley, Brgy. 7 Poblacion, Lipa")
+        self.assertContains(default_resp, "Bypass via CM Recto Ave &amp; Gen. Luna St.")
         self.assertContains(default_resp, "Truck Clearance")
         self.assertContains(default_resp, "Turn-by-Turn")
 
@@ -198,7 +204,7 @@ class DashboardOperationsTests(TestCase):
         )
         self.assertEqual(specific_resp.status_code, 200)
         self.assertContains(specific_resp, "INC-409 · HIGH SEVERITY")
-        self.assertContains(specific_resp, "Warehouse 7B, Dock East")
+        self.assertContains(specific_resp, "Ayala Hwy, Brgy. Marawoy (Near SM City Lipa)")
 
     def test_dispatch_incident_persists_units_and_event_in_sqlite(self):
         response = self.client.post(
@@ -269,3 +275,123 @@ class DashboardOperationsTests(TestCase):
         deployed_unit.refresh_from_db()
         self.assertEqual(deployed_unit.status, FireUnit.STATUS_AVAILABLE)
         self.assertIsNone(deployed_unit.assigned_incident)
+
+
+class OsrmLiveRoutingTests(TestCase):
+    """Verify OSRM live route endpoint parsing, auth protection, and offline fallback."""
+
+    def setUp(self):
+        clear_route_cache()
+        call_command("seed_admin", stdout=StringIO())
+        call_command("seed_dashboard", stdout=StringIO())
+
+    def tearDown(self):
+        clear_route_cache()
+
+    def test_live_route_api_requires_login(self):
+        resp = self.client.get(
+            reverse("dashboard:live_route_api", kwargs={"code": "INC-411"})
+        )
+        self.assertEqual(resp.status_code, 302)
+        self.assertIn(reverse("dashboard:login"), resp["Location"])
+
+    @patch("dashboard.routing.urlopen")
+    def test_live_route_api_parses_osrm_geojson_and_steps(self, mock_urlopen):
+        self.client.login(username="admin", password="admin")
+        sample_osrm = {
+            "code": "Ok",
+            "routes": [
+                {
+                    "distance": 1240.0,
+                    "duration": 145.0,
+                    "geometry": {
+                        "type": "LineString",
+                        "coordinates": [
+                            [121.1585, 13.9375],
+                            [121.1636, 13.9424],
+                            [121.1686, 13.9476],
+                        ],
+                    },
+                    "legs": [
+                        {
+                            "steps": [
+                                {
+                                    "distance": 420.0,
+                                    "name": "J.P. Laurel Hwy",
+                                    "maneuver": {"type": "depart"},
+                                },
+                                {
+                                    "distance": 820.0,
+                                    "name": "Pine Ridge Alley",
+                                    "maneuver": {"type": "arrive"},
+                                },
+                            ]
+                        }
+                    ],
+                },
+                {
+                    "distance": 1820.0,
+                    "duration": 205.0,
+                    "geometry": {
+                        "type": "LineString",
+                        "coordinates": [
+                            [121.1585, 13.9375],
+                            [121.1599, 13.9455],
+                            [121.1686, 13.9476],
+                        ],
+                    },
+                    "legs": [
+                        {
+                            "steps": [
+                                {
+                                    "distance": 500.0,
+                                    "name": "Pres. Jose P. Laurel Hwy",
+                                    "maneuver": {"type": "depart"},
+                                },
+                                {
+                                    "distance": 1020.0,
+                                    "name": "CM Recto Ave",
+                                    "maneuver": {"type": "turn", "modifier": "right"},
+                                },
+                                {
+                                    "distance": 300.0,
+                                    "name": "Pine Ridge East",
+                                    "maneuver": {"type": "arrive"},
+                                },
+                            ]
+                        }
+                    ],
+                },
+            ],
+        }
+        mock_cm = MagicMock()
+        mock_cm.__enter__.return_value.read.return_value = json.dumps(
+            sample_osrm
+        ).encode("utf-8")
+        mock_urlopen.return_value = mock_cm
+
+        resp = self.client.get(
+            reverse("dashboard:live_route_api", kwargs={"code": "INC-411"})
+        )
+        self.assertEqual(resp.status_code, 200)
+        data = resp.json()
+        self.assertEqual(data["source"], "OSRM_LIVE")
+        self.assertEqual(data["code"], "INC-411")
+        # Blocked INC-411 uses alternative route as bypass and converts [lng, lat] -> [lat, lng]
+        self.assertEqual(data["bypass"]["distance_km"], 1.82)
+        self.assertEqual(data["bypass"]["eta"], "03m 25s")
+        self.assertEqual(data["bypass"]["polyline"][0], [13.9375, 121.1585])
+        self.assertEqual(len(data["bypass"]["steps"]), 3)
+        self.assertEqual(data["direct"]["distance_km"], 1.24)
+
+    @patch("dashboard.routing.urlopen", side_effect=URLError("offline"))
+    def test_live_route_api_falls_back_gracefully_when_offline(self, _mock_urlopen):
+        self.client.login(username="admin", password="admin")
+        resp = self.client.get(
+            reverse("dashboard:live_route_api", kwargs={"code": "INC-411"})
+        )
+        self.assertEqual(resp.status_code, 200)
+        data = resp.json()
+        self.assertEqual(data["source"], "OFFLINE_FALLBACK")
+        self.assertEqual(data["bypass"]["eta"], "03m 20s")
+        self.assertGreaterEqual(len(data["bypass"]["polyline"]), 2)

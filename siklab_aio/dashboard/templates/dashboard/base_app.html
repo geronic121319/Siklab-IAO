@@ -372,20 +372,20 @@
   .text-blocked { color: var(--blocked-pink); }
   .text-blue { color: var(--info-blue); }
 
-  /* Leaflet dark theme overrides */
+  /* Leaflet theme overrides */
   .leaflet-container {
-    background-color: #100E0D !important;
+    background-color: #1A1918 !important;
     font-family: var(--font-ui) !important;
   }
 
   .leaflet-control-attribution {
-    background: rgba(16, 14, 13, 0.72) !important;
-    color: #AFAAA8 !important;
+    background: rgba(16, 14, 13, 0.78) !important;
+    color: #CBC5C3 !important;
     font-size: 10px !important;
   }
 
   .leaflet-control-attribution a {
-    color: #CBC5C3 !important;
+    color: #A6C8FF !important;
   }
 
   .leaflet-bar a {
@@ -396,6 +396,45 @@
 
   .leaflet-bar a:hover {
     background-color: #2C2928 !important;
+  }
+
+  /* Map layer switcher pill (Street / Satellite / Dark) */
+  .map-style-switcher {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    z-index: 450;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px;
+    background-color: rgba(16, 14, 13, 0.88);
+    border: 1px solid var(--color-border-control);
+    border-radius: 8px;
+    backdrop-filter: blur(6px);
+  }
+
+  .map-style-btn {
+    padding: 5px 10px;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--color-ink-muted);
+    font-family: var(--font-ui);
+    font-weight: 600;
+    font-size: 11px;
+    line-height: 14px;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+
+  .map-style-btn:hover {
+    color: var(--color-ink-primary);
+  }
+
+  .map-style-btn.is-active {
+    background-color: var(--color-accent-primary);
+    color: var(--color-ink-pure);
   }
 
   @media (max-width: 768px) {

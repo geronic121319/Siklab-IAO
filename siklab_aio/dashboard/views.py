@@ -1,15 +1,17 @@
 from django.contrib import messages
 from django.contrib.auth import authenticate, get_user_model, login, logout
 from django.contrib.auth.decorators import login_required
+from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_GET, require_POST
 
 from .models import CameraSensor, DispatchEvent, FireUnit, Incident
+from .routing import fetch_live_osrm_routes
 
 
-STATION_04_COORDS = [13.9375, 121.1585]
+STATION_04_COORDS = [13.9412, 121.1632]
 
 
 def _authenticate_operator(request, identifier, password):
@@ -178,7 +180,7 @@ def dashboard_home(request):
         "recent_events": recent_events,
         "map_payload": {
             "station": {
-                "name": "Station 04",
+                "name": "BFP Lipa Central (Station 04)",
                 "lat": STATION_04_COORDS[0],
                 "lng": STATION_04_COORDS[1],
             },
@@ -215,7 +217,7 @@ def route_access_map(request, code=None):
         "recent_events": recent_events,
         "route_map_payload": {
             "station": {
-                "name": "Station 04",
+                "name": "BFP Lipa Central (Station 04)",
                 "lat": STATION_04_COORDS[0],
                 "lng": STATION_04_COORDS[1],
             },
@@ -398,3 +400,25 @@ def release_unit(request, unit_id):
 
     messages.success(request, f"{unit.callsign} returned to Station 04 (AVAILABLE).")
     return redirect("dashboard:units")
+
+
+@login_required
+@require_GET
+def live_route_api(request, code):
+    """Return live OSRM road polylines, ETAs, and turn-by-turn steps (with offline fallback)."""
+    incident = get_object_or_404(Incident, code=code)
+    force_refresh = request.GET.get("refresh") in {"1", "true", "yes"}
+    route_data = fetch_live_osrm_routes(
+        STATION_04_COORDS[0],
+        STATION_04_COORDS[1],
+        incident,
+        force_refresh=force_refresh,
+    )
+    return JsonResponse(
+        {
+            "code": incident.code,
+            "location_name": incident.location_name,
+            "route_accessible": incident.route_accessible,
+            **route_data,
+        }
+    )

@@ -4,7 +4,7 @@
 {% block title %}SIKLAB.AIO — Dispatch Dashboard{% endblock %}
 
 {% block head_extra %}
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+<link rel="stylesheet" href="{% static 'dashboard/vendor/leaflet/leaflet.css' %}">
 {% endblock %}
 
 {% block page_css %}
@@ -69,7 +69,7 @@
   /* Map Canvas + Active Sector Overlay (#17:1077) */
   .map-stage {
     position: relative;
-    height: 374px;
+    height: 440px;
     background-color: var(--color-canvas-showcase);
     overflow: hidden;
   }
@@ -82,34 +82,13 @@
     z-index: 1;
   }
 
-  .map-fallback-svg {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    z-index: 0;
-  }
-
-  .map-scrim {
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    z-index: 250;
-    background: linear-gradient(
-      0deg,
-      rgba(16, 14, 13, 0.9) 0%,
-      rgba(16, 14, 13, 0) 50%,
-      rgba(16, 14, 13, 0.3) 100%
-    );
-  }
-
   .sector-callout {
     position: absolute;
-    left: 16px;
-    right: 16px;
-    bottom: 16px;
-    z-index: 300;
-    padding: 16px;
+    left: 14px;
+    right: 14px;
+    bottom: 14px;
+    z-index: 450;
+    padding: 12px 16px;
     background-color: rgba(16, 14, 13, 0.9);
     border: 1px solid var(--color-border-control);
     border-radius: 8px;
@@ -373,6 +352,33 @@
     margin-top: 4px;
   }
 
+  .osrm-status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 10px;
+    border-radius: 9999px;
+    background-color: rgba(166, 200, 255, 0.12);
+    border: 1px solid rgba(166, 200, 255, 0.35);
+    color: var(--info-blue);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 500;
+  }
+
+  .osrm-status-pill.is-fallback {
+    background-color: rgba(175, 170, 168, 0.12);
+    border-color: var(--color-border-control);
+    color: var(--color-ink-muted);
+  }
+
+  .map-header-meta {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
   @media (max-width: 1080px) {
     .kpi-grid {
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -455,28 +461,22 @@
         <img src="{% static 'dashboard/assets/icon-map-grid.svg' %}" width="15" height="15" alt="">
         <h2 class="panel-title">CCTV &amp; Route Access Map</h2>
       </div>
-      <span class="mono-label text-muted" id="map-sector-label">
-        {% if selected_incident %}{{ selected_incident.sector_label }}{% else %}NORTH METRO · GRID A-4{% endif %}
-      </span>
+      <div class="map-header-meta">
+        <span class="osrm-status-pill" id="dashboard-osrm-badge">OSRM · LOADING</span>
+        <span class="mono-label text-muted" id="map-sector-label">
+          {% if selected_incident %}{{ selected_incident.sector_label }}{% else %}NORTH METRO · GRID A-4{% endif %}
+        </span>
+      </div>
     </div>
 
     <div class="map-stage">
-      <!-- Offline dark tactical SVG fallback behind Leaflet -->
-      <svg class="map-fallback-svg" viewBox="0 0 720 374" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-        <rect width="720" height="374" fill="#100E0D"/>
-        <g stroke="#242120" stroke-width="1">
-          <path d="M0 60 H720 M0 120 H720 M0 180 H720 M0 240 H720 M0 300 H720"/>
-          <path d="M90 0 V374 M180 0 V374 M270 0 V374 M360 0 V374 M450 0 V374 M540 0 V374 M630 0 V374"/>
-        </g>
-        <path d="M120 270 L280 210 L420 150 L540 120" fill="none" stroke="#A6C8FF" stroke-width="3" stroke-dasharray="8 6" opacity="0.75"/>
-        <path d="M120 270 L320 175 L460 110" fill="none" stroke="#CC1116" stroke-width="2.5" stroke-dasharray="5 5" opacity="0.7"/>
-        <circle cx="420" cy="150" r="38" fill="rgba(204,17,22,0.18)"/>
-        <circle cx="420" cy="150" r="14" fill="rgba(204,17,22,0.45)"/>
-        <circle cx="420" cy="150" r="6" fill="#CC1116"/>
-      </svg>
+      <div id="sector-leaflet-map" class="map-canvas" aria-label="Live Lipa City Street and Satellite Map"></div>
 
-      <div id="sector-leaflet-map" class="map-canvas" aria-label="Interactive CCTV and Route Access Map"></div>
-      <div class="map-scrim" aria-hidden="true"></div>
+      <div class="map-style-switcher" role="group" aria-label="Map style">
+        <button class="map-style-btn is-active" type="button" data-map-style="street">Street</button>
+        <button class="map-style-btn" type="button" data-map-style="satellite">Satellite</button>
+        <button class="map-style-btn" type="button" data-map-style="dark">Dark</button>
+      </div>
 
       {% if selected_incident %}
       <div class="sector-callout" id="sector-callout">
@@ -651,7 +651,7 @@
 {% endblock %}
 
 {% block scripts %}
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script src="{% static 'dashboard/vendor/leaflet/leaflet.js' %}"></script>
 <script>
   (function () {
     var payloadEl = document.getElementById('dashboard-map-payload');
@@ -697,13 +697,65 @@
       });
     }
 
-    // Update Active Sector Callout Overlay + map focus
+    // Update Active Sector Callout Overlay + map focus + live OSRM road polyline
     var map = null;
-    var activeRouteLayer = null;
+    var activeRouteGroup = null;
+    var activeCode = null;
+    var osrmCache = {};
+    var osrmBadge = document.getElementById('dashboard-osrm-badge');
+
+    function renderActivePolyline(inc, pts, liveMeta) {
+      var routeEl = document.getElementById('callout-route');
+      if (routeEl) {
+        var baseText = inc.route_accessible
+          ? 'Truck Route: Accessible (' + inc.lane_width_m + 'm lane clearance)'
+          : 'Truck Route: Blocked (' + inc.lane_width_m + 'm narrow — bypass required)';
+        routeEl.textContent = liveMeta
+          ? baseText + ' · ' + liveMeta.distance_km + ' km · ETA ' + liveMeta.eta
+          : baseText;
+      }
+
+      if (map && window.L) {
+        if (activeRouteGroup) {
+          map.removeLayer(activeRouteGroup);
+        }
+        if (pts && pts.length > 1) {
+          var casing = L.polyline(pts, {
+            color: '#FFFFFF',
+            weight: 8,
+            opacity: 0.9
+          });
+          var inner = L.polyline(pts, {
+            color: inc.route_accessible ? '#2563EB' : '#DC2626',
+            weight: 4.5,
+            opacity: 1,
+            dashArray: inc.route_accessible ? null : '9 7'
+          });
+          activeRouteGroup = L.layerGroup([casing, inner]).addTo(map);
+          map.fitBounds(inner.getBounds(), { paddingTopLeft: [40, 48], paddingBottomRight: [40, 108], maxZoom: 16 });
+        } else {
+          map.setView([inc.lat, inc.lng], 15);
+        }
+      }
+    }
+
+    function applyLiveOsrmData(inc, data) {
+      if (activeCode !== inc.code) return;
+      var branch = inc.route_accessible ? data.bypass : data.direct;
+      if (osrmBadge) {
+        var isLive = data.source === 'OSRM_LIVE';
+        osrmBadge.textContent = isLive ? 'OSRM LIVE' : 'OFFLINE FALLBACK';
+        osrmBadge.classList.toggle('is-fallback', !isLive);
+      }
+      if (branch && branch.polyline && branch.polyline.length > 1) {
+        renderActivePolyline(inc, branch.polyline, branch);
+      }
+    }
 
     function selectIncident(code) {
       var inc = incidentsByCode[code];
       if (!inc) return;
+      activeCode = code;
 
       queueItems.forEach(function (item) {
         item.classList.toggle('is-selected', item.getAttribute('data-incident-code') === code);
@@ -711,37 +763,41 @@
 
       var titleEl = document.getElementById('callout-title');
       var sevEl = document.getElementById('callout-severity');
-      var routeEl = document.getElementById('callout-route');
       var camEl = document.getElementById('callout-camera');
       var sectorEl = document.getElementById('map-sector-label');
 
       if (titleEl) titleEl.textContent = inc.code + ' · ' + inc.short_location;
       if (sevEl) sevEl.textContent = inc.severity_label + ' · ' + inc.trucks_needed + ' ' + inc.truck_word;
-      if (routeEl) {
-        routeEl.textContent = inc.route_accessible
-          ? 'Truck Route: Accessible (' + inc.lane_width_m + 'm lane clearance)'
-          : 'Truck Route: Blocked (' + inc.lane_width_m + 'm narrow — bypass required)';
-      }
       if (camEl) camEl.textContent = inc.camera_id + ' · ' + inc.ml_confidence + '%';
       if (sectorEl) sectorEl.textContent = inc.sector_label;
 
-      if (map && window.L) {
-        if (activeRouteLayer) {
-          map.removeLayer(activeRouteLayer);
-        }
-        var pts = inc.route_accessible ? inc.bypass_polyline : inc.direct_polyline;
-        if (pts && pts.length > 1) {
-          activeRouteLayer = L.polyline(pts, {
-            color: inc.route_accessible ? '#A6C8FF' : '#CC1116',
-            weight: 3.5,
-            opacity: 0.9,
-            dashArray: inc.route_accessible ? null : '7 7'
-          }).addTo(map);
-          map.fitBounds(activeRouteLayer.getBounds(), { padding: [44, 72], maxZoom: 15 });
-        } else {
-          map.setView([inc.lat, inc.lng], 15);
-        }
+      // Render baseline immediately, then upgrade to live OSRM road polyline
+      var fallbackPts = inc.route_accessible ? inc.bypass_polyline : inc.direct_polyline;
+      renderActivePolyline(inc, fallbackPts, null);
+
+      if (osrmCache[code]) {
+        applyLiveOsrmData(inc, osrmCache[code]);
+        return;
       }
+
+      if (osrmBadge) {
+        osrmBadge.textContent = 'OSRM · SYNCING';
+        osrmBadge.classList.remove('is-fallback');
+      }
+
+      fetch('/dashboard/api/routes/' + encodeURIComponent(code) + '/')
+        .then(function (resp) { return resp.ok ? resp.json() : null; })
+        .then(function (data) {
+          if (!data) return;
+          osrmCache[code] = data;
+          applyLiveOsrmData(inc, data);
+        })
+        .catch(function () {
+          if (osrmBadge) {
+            osrmBadge.textContent = 'OFFLINE FALLBACK';
+            osrmBadge.classList.add('is-fallback');
+          }
+        });
     }
 
     queueItems.forEach(function (item) {
@@ -751,46 +807,76 @@
       });
     });
 
-    // Initialize interactive dark Leaflet map (gracefully degrades to SVG fallback if offline)
+    // Initialize real interactive Lipa City Leaflet map (Street / Satellite / Dark)
     if (window.L && payload.incidents.length > 0) {
       var first = incidentsByCode[payload.selected_code] || payload.incidents[0];
       map = L.map('sector-leaflet-map', {
         zoomControl: true,
-        scrollWheelZoom: false
+        scrollWheelZoom: true
       }).setView([first.lat, first.lng], 14);
 
-      L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-        attribution: '&copy; OpenStreetMap &copy; CARTO',
-        subdomains: 'abcd',
-        maxZoom: 19
-      }).addTo(map);
+      var tileLayers = {
+        street: L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          attribution: '&copy; OpenStreetMap contributors',
+          maxZoom: 19
+        }),
+        satellite: L.layerGroup([
+          L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+            attribution: 'Tiles &copy; Esri',
+            maxZoom: 19
+          }),
+          L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', {
+            maxZoom: 19,
+            opacity: 0.85
+          })
+        ]),
+        dark: L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+          attribution: '&copy; OpenStreetMap &copy; CARTO',
+          subdomains: 'abcd',
+          maxZoom: 19
+        })
+      };
 
-      // Station 04 marker
+      var activeTileLayer = tileLayers.street.addTo(map);
+
+      var styleBtns = document.querySelectorAll('.map-style-btn');
+      styleBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var styleKey = btn.getAttribute('data-map-style');
+          if (!tileLayers[styleKey]) return;
+          styleBtns.forEach(function (b) { b.classList.remove('is-active'); });
+          btn.classList.add('is-active');
+          if (activeTileLayer) map.removeLayer(activeTileLayer);
+          activeTileLayer = tileLayers[styleKey].addTo(map);
+        });
+      });
+
+      // BFP Lipa City Central Fire Station marker
       if (payload.station) {
         L.circleMarker([payload.station.lat, payload.station.lng], {
-          radius: 7,
-          color: '#A6C8FF',
-          weight: 2,
-          fillColor: '#100E0D',
+          radius: 9,
+          color: '#FFFFFF',
+          weight: 3,
+          fillColor: '#2563EB',
           fillOpacity: 1
-        }).addTo(map).bindTooltip('Station 04 HQ', { direction: 'top' });
+        }).addTo(map).bindPopup('<strong>' + payload.station.name + '</strong><br>Lipa City, Batangas').bindTooltip(payload.station.name, { direction: 'top' });
       }
 
-      // Incident thermal markers
+      // Lipa City incident markers
       payload.incidents.forEach(function (inc) {
         L.circle([inc.lat, inc.lng], {
-          radius: inc.severity === 'CRITICAL' ? 140 : 100,
-          color: '#CC1116',
-          weight: 1,
-          fillColor: '#CC1116',
+          radius: inc.severity === 'CRITICAL' ? 150 : 110,
+          color: '#DC2626',
+          weight: 1.5,
+          fillColor: '#DC2626',
           fillOpacity: 0.22
         }).addTo(map);
 
         var marker = L.circleMarker([inc.lat, inc.lng], {
-          radius: 7,
+          radius: 9,
           color: '#FFFFFF',
-          weight: 2,
-          fillColor: inc.route_accessible ? '#CC1116' : '#FFB4AB',
+          weight: 3,
+          fillColor: '#DC2626',
           fillOpacity: 1
         }).addTo(map).bindTooltip(inc.code + ' · ' + inc.short_location, { direction: 'top' });
 
