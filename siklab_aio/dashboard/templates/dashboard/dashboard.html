@@ -1,0 +1,262 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SIKLAB.AIO — Operator Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="icon" href="{% static 'dashboard/assets/logo-icon.png' %}" type="image/png">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Mulish:wght@700;800&family=Source+Code+Pro:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{% static 'dashboard/assets/tokens.css' %}">
+<style>
+  * {
+    box-sizing: border-box;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    min-height: 100vh;
+    background-color: var(--color-canvas-auth);
+    color: var(--color-ink-primary);
+    font-family: var(--font-ui);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 16px 32px;
+    background-color: var(--color-canvas-showcase);
+    border-bottom: 1px solid var(--color-border-subtle);
+  }
+
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .brand-name {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 18px;
+    letter-spacing: 0.025em;
+  }
+
+  .topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  .operator-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 14px;
+    border-radius: var(--radius-pill);
+    background-color: var(--color-surface-card);
+    border: 1px solid var(--color-border-control);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--color-ink-secondary);
+  }
+
+  .status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: var(--radius-pill);
+    background-color: #22C55E;
+    flex-shrink: 0;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 9px 16px;
+    border-radius: var(--radius-sm);
+    font-family: var(--font-ui);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color var(--transition-base), border-color var(--transition-base);
+  }
+
+  .btn-secondary {
+    background-color: var(--color-surface-control);
+    color: var(--color-ink-primary);
+    border: 1px solid var(--color-border-control);
+  }
+
+  .btn-secondary:hover {
+    background-color: var(--color-surface-control-hover);
+    border-color: var(--color-border-control-hover);
+  }
+
+  .btn-primary {
+    background-color: var(--color-accent-primary);
+    color: var(--color-ink-pure);
+    border: none;
+  }
+
+  .btn-primary:hover {
+    background-color: var(--color-accent-hover);
+  }
+
+  .main-container {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 40px 32px;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+
+  .welcome-card,
+  .wireframe-slot {
+    background-color: var(--color-surface-card);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-lg);
+    padding: 28px;
+  }
+
+  .eyebrow {
+    margin: 0 0 8px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--color-accent-highlight);
+  }
+
+  .page-title {
+    margin: 0 0 8px;
+    font-family: var(--font-display);
+    font-size: 28px;
+    font-weight: 800;
+    line-height: 1.25;
+  }
+
+  .page-subtitle {
+    margin: 0;
+    color: var(--color-ink-muted);
+    font-size: 14px;
+    line-height: 1.6;
+  }
+
+  .meta-grid {
+    margin-top: 20px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 12px;
+  }
+
+  .meta-item {
+    background-color: var(--color-canvas-showcase);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-sm);
+    padding: 14px 16px;
+  }
+
+  .meta-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--color-ink-muted);
+    margin-bottom: 4px;
+  }
+
+  .meta-value {
+    font-family: var(--font-mono);
+    font-size: 14px;
+    color: var(--color-ink-primary);
+  }
+
+  .wireframe-slot {
+    border-style: dashed;
+    border-color: var(--color-border-control);
+    text-align: center;
+    padding: 48px 24px;
+  }
+
+  .wireframe-slot h2 {
+    margin: 0 0 8px;
+    font-family: var(--font-display);
+    font-size: 20px;
+  }
+
+  .wireframe-slot p {
+    margin: 0;
+    color: var(--color-ink-muted);
+    font-size: 14px;
+  }
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="{% url 'dashboard:index' %}">
+      <img src="{% static 'dashboard/assets/logo-icon.png' %}" width="36" height="36" alt="">
+      <span class="brand-name">SIKLAB.AIO</span>
+    </a>
+
+    <div class="topbar-right">
+      <div class="operator-chip" role="status">
+        <span class="status-dot" aria-hidden="true"></span>
+        <span>SIGNED IN: {{ request.user.username }}</span>
+      </div>
+
+      {% if request.user.is_staff %}
+        <a class="btn btn-secondary" href="{% url 'admin:index' %}">Django Admin</a>
+      {% endif %}
+
+      <form method="post" action="{% url 'dashboard:logout' %}">
+        {% csrf_token %}
+        <button class="btn btn-primary" type="submit">Sign Out</button>
+      </form>
+    </div>
+  </header>
+
+  <main class="main-container">
+    <section class="welcome-card">
+      <p class="eyebrow">Authenticated Session · SQLite Backend</p>
+      <h1 class="page-title">Welcome, {{ request.user.username }}</h1>
+      <p class="page-subtitle">
+        You are signed in to the SIKLAB.AIO dispatch console. This protected route is ready to host the upcoming dashboard wireframe.
+      </p>
+
+      <div class="meta-grid">
+        <div class="meta-item">
+          <div class="meta-label">Operator Username</div>
+          <div class="meta-value">{{ request.user.username }}</div>
+        </div>
+        <div class="meta-item">
+          <div class="meta-label">Email</div>
+          <div class="meta-value">{{ request.user.email|default:"Not set" }}</div>
+        </div>
+        <div class="meta-item">
+          <div class="meta-label">Auth Storage</div>
+          <div class="meta-value">SQLite (auth_user)</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="wireframe-slot" aria-label="Dashboard wireframe placeholder">
+      <h2>Dashboard Wireframe Mount Point</h2>
+      <p>Replace this section in <code>siklab_aio/dashboard/templates/dashboard/dashboard.html</code> with the SIKLAB.AIO command dashboard layout next.</p>
+    </section>
+  </main>
+</body>
+</html>

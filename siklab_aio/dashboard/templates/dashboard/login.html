@@ -687,7 +687,11 @@
           <p class="card-subtitle">Enter your station credentials to access the fire<br>response console.</p>
         </div>
 
-        <form class="login-form" id="operator-login-form" novalidate>
+        <form class="login-form" id="operator-login-form" method="post" action="{% url 'dashboard:login' %}" novalidate>
+          {% csrf_token %}
+          {% if next %}
+            <input type="hidden" name="next" value="{{ next }}">
+          {% endif %}
           <!-- Operator ID or Email (#17:1227) -->
           <div class="form-field">
             <label class="field-label" for="operator-email">Operator ID or Email</label>
@@ -697,10 +701,11 @@
               </span>
               <input
                 class="form-input"
-                type="email"
+                type="text"
                 id="operator-email"
                 name="operator_id"
-                placeholder="dispatch.04@siklab.aio"
+                value="{{ operator_id|default:'' }}"
+                placeholder="admin or dispatch.04@siklab.aio"
                 autocomplete="username"
                 required
               >
@@ -740,11 +745,11 @@
 
           <!-- Checkbox (#17:1251) -->
           <label class="checkbox-row" for="keep-signed-in">
-            <input class="checkbox-input" type="checkbox" id="keep-signed-in" name="remember">
+            <input class="checkbox-input" type="checkbox" id="keep-signed-in" name="remember"{% if remember %} checked{% endif %}>
             <span class="checkbox-label">Keep this dispatch terminal signed in</span>
           </label>
 
-          <div class="auth-feedback" id="auth-feedback" role="status" aria-live="polite"></div>
+          <div class="auth-feedback{% if error_message %} is-visible{% endif %}" id="auth-feedback" role="status" aria-live="polite">{{ error_message }}</div>
 
           <!-- Primary Button (#17:1255) -->
           <button class="btn btn-primary" type="submit">
@@ -803,10 +808,10 @@
     });
 
     form.addEventListener('submit', function (e) {
-      e.preventDefault();
       var operatorId = emailField.value.trim();
       var passcode = passcodeField.value;
       if (!operatorId || !passcode) {
+        e.preventDefault();
         showFeedback('Please enter both your Operator ID/Email and Passcode.');
         return;
       }

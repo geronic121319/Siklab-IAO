@@ -7,4 +7,6 @@ app_name = "dashboard"
 urlpatterns = [
     path("", views.index, name="index"),
     path("login/", views.login_view, name="login"),
+    path("logout/", views.logout_view, name="logout"),
+    path("dashboard/", views.dashboard_home, name="home"),
 ]
