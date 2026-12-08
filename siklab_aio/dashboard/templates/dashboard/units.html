@@ -1,0 +1,161 @@
+{% extends "dashboard/base_app.html" %}
+{% load static %}
+
+{% block title %}SIKLAB.AIO — Station 04 Fleet Units{% endblock %}
+
+{% block page_css %}
+<style>
+  .kpi-grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  .kpi-card {
+    background-color: var(--color-surface-card);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: 12px;
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .kpi-label {
+    font-weight: 500;
+    font-size: 12px;
+    color: var(--color-ink-muted);
+  }
+
+  .kpi-value {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 32px;
+    line-height: 38px;
+  }
+
+  .table-wrap {
+    width: 100%;
+    overflow-x: auto;
+  }
+
+  .data-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+  }
+
+  .data-table thead tr {
+    background-color: var(--color-canvas-showcase);
+    border-bottom: 1px solid var(--color-border-subtle);
+  }
+
+  .data-table th {
+    padding: 10px 24px;
+    font-weight: 500;
+    font-size: 12px;
+    color: var(--color-ink-muted);
+  }
+
+  .data-table tbody tr {
+    border-top: 1px solid var(--color-border-subtle);
+  }
+
+  .data-table tbody tr:first-child {
+    border-top: none;
+  }
+
+  .data-table td {
+    padding: 16px 24px;
+    font-size: 14px;
+    white-space: nowrap;
+  }
+
+  @media (max-width: 768px) {
+    .kpi-grid-3 {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="page-header">
+  <div class="page-header-copy">
+    <h1 class="page-title">Station 04 Fleet Units</h1>
+    <p class="page-subtitle">Live apparatus availability, water capacity, and active dispatch assignments stored in SQLite.</p>
+  </div>
+  <a class="btn btn-secondary" href="{% url 'dashboard:home' %}">Back to Overview</a>
+</section>
+
+<section class="kpi-grid-3">
+  <article class="kpi-card">
+    <span class="kpi-label">Total Apparatus in Fleet</span>
+    <span class="kpi-value">{{ total_count }}</span>
+  </article>
+  <article class="kpi-card">
+    <span class="kpi-label">Available at Station 04</span>
+    <span class="kpi-value text-blue">{{ available_count }}</span>
+  </article>
+  <article class="kpi-card">
+    <span class="kpi-label">Dispatched / En Route</span>
+    <span class="kpi-value text-salmon">{{ deployed_count }}</span>
+  </article>
+</section>
+
+<section class="panel-card">
+  <div class="panel-header">
+    <h2 class="panel-title">Apparatus Registry</h2>
+    <span class="mono-label text-muted">STATION 04 · {{ total_count }} UNITS</span>
+  </div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Callsign</th>
+          <th>Type</th>
+          <th>Status</th>
+          <th>Assigned Incident</th>
+          <th>Water Capacity</th>
+          <th>Weight</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for unit in units %}
+        <tr>
+          <td class="mono-label">{{ unit.callsign }}</td>
+          <td>{{ unit.unit_type }}</td>
+          <td class="mono-label {% if unit.status == 'AVAILABLE' %}text-blue{% else %}text-salmon{% endif %}">
+            {{ unit.status }}
+          </td>
+          <td>
+            {% if unit.assigned_incident %}
+              <a class="mono-label text-blue" href="{% url 'dashboard:route_detail' unit.assigned_incident.code %}">
+                {{ unit.assigned_incident.code }} · {{ unit.assigned_incident.short_location }}
+              </a>
+            {% else %}
+              <span class="text-muted">Standby</span>
+            {% endif %}
+          </td>
+          <td class="mono-label text-secondary">
+            {% if unit.water_capacity_l %}{{ unit.water_capacity_l }} L{% else %}—{% endif %}
+          </td>
+          <td class="mono-label text-muted">{{ unit.weight_tons }}t</td>
+          <td>
+            {% if unit.status != 'AVAILABLE' %}
+              <form method="post" action="{% url 'dashboard:release_unit' unit.id %}">
+                {% csrf_token %}
+                <button class="btn btn-secondary btn-sm" type="submit">Recall Unit</button>
+              </form>
+            {% else %}
+              <span class="mono-label text-muted">READY</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

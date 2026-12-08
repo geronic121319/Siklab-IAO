@@ -1,0 +1,806 @@
+{% extends "dashboard/base_app.html" %}
+{% load static %}
+
+{% block title %}SIKLAB.AIO — Dispatch Dashboard{% endblock %}
+
+{% block head_extra %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+{% endblock %}
+
+{% block page_css %}
+<style>
+  /* KPI Metrics Strip (#17:1030) */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  .kpi-card {
+    background-color: var(--color-surface-card);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: 12px;
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .kpi-label {
+    font-weight: 500;
+    font-size: 12px;
+    line-height: 16px;
+    letter-spacing: 0.0167em;
+    color: var(--color-ink-muted);
+  }
+
+  .kpi-value-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .kpi-value {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 32px;
+    line-height: 38px;
+    letter-spacing: -0.0156em;
+    color: var(--color-ink-primary);
+  }
+
+  /* Main 12-Col Split (#17:1067) */
+  .dashboard-split {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 24px;
+    align-items: start;
+  }
+
+  .map-panel {
+    grid-column: span 7;
+  }
+
+  .queue-panel {
+    grid-column: span 5;
+  }
+
+  /* Map Canvas + Active Sector Overlay (#17:1077) */
+  .map-stage {
+    position: relative;
+    height: 374px;
+    background-color: var(--color-canvas-showcase);
+    overflow: hidden;
+  }
+
+  .map-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 1;
+  }
+
+  .map-fallback-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 0;
+  }
+
+  .map-scrim {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 250;
+    background: linear-gradient(
+      0deg,
+      rgba(16, 14, 13, 0.9) 0%,
+      rgba(16, 14, 13, 0) 50%,
+      rgba(16, 14, 13, 0.3) 100%
+    );
+  }
+
+  .sector-callout {
+    position: absolute;
+    left: 16px;
+    right: 16px;
+    bottom: 16px;
+    z-index: 300;
+    padding: 16px;
+    background-color: rgba(16, 14, 13, 0.9);
+    border: 1px solid var(--color-border-control);
+    border-radius: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    backdrop-filter: blur(6px);
+  }
+
+  .sector-callout-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .sector-incident-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 600;
+    font-size: 14px;
+    line-height: 20px;
+    letter-spacing: 0.0071em;
+    color: var(--color-ink-primary);
+  }
+
+  .pulse-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 9999px;
+    background-color: var(--color-accent-primary);
+    box-shadow: 0 0 0 4px rgba(204, 17, 22, 0.25);
+    flex-shrink: 0;
+  }
+
+  .sector-route-text {
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--color-ink-secondary);
+  }
+
+  /* Incident Queue (#17:1093) */
+  .filter-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .filter-btn {
+    padding: 4px 8px;
+    border-radius: 4px;
+    border: none;
+    background: transparent;
+    color: var(--color-ink-muted);
+    font-family: var(--font-ui);
+    font-weight: 500;
+    font-size: 12px;
+    line-height: 16px;
+    letter-spacing: 0.0167em;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+
+  .filter-btn:hover {
+    color: var(--color-ink-primary);
+  }
+
+  .filter-btn.is-active {
+    background-color: var(--nav-active-bg);
+    color: var(--color-ink-primary);
+  }
+
+  .queue-list {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .queue-item {
+    padding: 20px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    border-top: 1px solid var(--color-border-subtle);
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+  }
+
+  .queue-item:first-child {
+    border-top: none;
+  }
+
+  .queue-item:hover {
+    background-color: rgba(255, 255, 255, 0.025);
+  }
+
+  .queue-item.is-selected {
+    background-color: rgba(204, 17, 22, 0.07);
+    box-shadow: inset 3px 0 0 var(--color-accent-primary);
+  }
+
+  .queue-item.is-hidden {
+    display: none;
+  }
+
+  .queue-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .queue-location {
+    font-weight: 600;
+    font-size: 14px;
+    line-height: 20px;
+    letter-spacing: 0.0071em;
+    color: var(--color-ink-primary);
+  }
+
+  .queue-sub {
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--color-ink-muted);
+  }
+
+  .queue-sub--blocked {
+    color: var(--blocked-pink);
+  }
+
+  .queue-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .dispatched-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: 9999px;
+    background-color: rgba(166, 200, 255, 0.14);
+    color: var(--info-blue);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 500;
+  }
+
+  /* Bottom Section: AI Dispatch & Route Plan Table (#17:1153) */
+  .table-wrap {
+    width: 100%;
+    overflow-x: auto;
+  }
+
+  .dispatch-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+  }
+
+  .dispatch-table thead tr {
+    background-color: var(--color-canvas-showcase);
+    border-bottom: 1px solid var(--color-border-subtle);
+  }
+
+  .dispatch-table th {
+    padding: 10px 24px;
+    font-weight: 500;
+    font-size: 12px;
+    line-height: 16px;
+    letter-spacing: 0.0167em;
+    color: var(--color-ink-muted);
+    white-space: nowrap;
+  }
+
+  .dispatch-table tbody tr {
+    border-top: 1px solid var(--color-border-subtle);
+    transition: background-color 0.15s ease;
+    cursor: pointer;
+  }
+
+  .dispatch-table tbody tr:first-child {
+    border-top: none;
+  }
+
+  .dispatch-table tbody tr:hover {
+    background-color: rgba(255, 255, 255, 0.025);
+  }
+
+  .dispatch-table td {
+    padding: 17px 24px;
+    font-size: 14px;
+    line-height: 20px;
+    vertical-align: middle;
+    white-space: nowrap;
+  }
+
+  .table-incident-cell {
+    font-weight: 600;
+    color: var(--color-ink-primary);
+  }
+
+  /* Quick Dispatch Modal */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 900;
+    background-color: rgba(0, 0, 0, 0.72);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+
+  .modal-backdrop.is-open {
+    display: flex;
+  }
+
+  .modal-card {
+    width: 100%;
+    max-width: 460px;
+    background-color: var(--color-surface-card);
+    border: 1px solid var(--color-border-control);
+    border-radius: 12px;
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .modal-title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 22px;
+    font-weight: 700;
+  }
+
+  .modal-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .modal-select {
+    height: 44px;
+    padding: 0 12px;
+    border-radius: 8px;
+    background-color: var(--color-canvas-showcase);
+    border: 1px solid var(--color-border-control);
+    color: var(--color-ink-primary);
+    font-family: var(--font-ui);
+    font-size: 14px;
+  }
+
+  .modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 4px;
+  }
+
+  @media (max-width: 1080px) {
+    .kpi-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .map-panel,
+    .queue-panel {
+      grid-column: span 12;
+    }
+  }
+
+  @media (max-width: 600px) {
+    .kpi-grid {
+      grid-template-columns: 1fr;
+    }
+    .queue-item {
+      padding: 16px;
+    }
+    .panel-header {
+      padding: 14px 16px;
+    }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Section - Page Header (#17:1019) -->
+<section class="page-header">
+  <div class="page-header-copy">
+    <h1 class="page-title">Dispatch Overview</h1>
+    <p class="page-subtitle">CCTV fire severity assessment, AI-recommended truck allocation, and route accessibility.</p>
+  </div>
+
+  <button class="btn btn-primary" type="button" id="open-dispatch-modal">
+    <img src="{% static 'dashboard/assets/icon-dispatch.svg' %}" width="13" height="15" alt="">
+    <span>Dispatch Unit</span>
+  </button>
+</section>
+
+<!-- Section - Key Dispatch Metrics (#17:1030) -->
+<section class="kpi-grid" aria-label="Key dispatch metrics">
+  <article class="kpi-card">
+    <span class="kpi-label">Active CCTV Alerts</span>
+    <div class="kpi-value-row">
+      <span class="kpi-value">{{ active_count }}</span>
+      <span class="mono-label text-salmon">{{ high_sev_count }} HIGH SEV</span>
+    </div>
+  </article>
+
+  <article class="kpi-card">
+    <span class="kpi-label">Trucks Needed (AI)</span>
+    <div class="kpi-value-row">
+      <span class="kpi-value">{{ trucks_needed_total }}</span>
+      <span class="mono-label text-muted">{{ fleet_total }} IN FLEET</span>
+    </div>
+  </article>
+
+  <article class="kpi-card">
+    <span class="kpi-label">Truck-Accessible</span>
+    <div class="kpi-value-row">
+      <span class="kpi-value">{{ accessible_count }} / {{ active_count }}</span>
+      <span class="mono-label text-salmon">{{ blocked_count }} BLOCKED</span>
+    </div>
+  </article>
+
+  <article class="kpi-card">
+    <span class="kpi-label">ML Model Triage</span>
+    <div class="kpi-value-row">
+      <span class="kpi-value">{{ avg_triage_s }}s</span>
+      <span class="mono-label text-muted">{{ triage_accuracy_pct }}% ACC</span>
+    </div>
+  </article>
+</section>
+
+<!-- Section - Main Split: Sector Map + Active Incident Queue (#17:1067) -->
+<section class="dashboard-split">
+  <!-- Left 7 Cols: CCTV & Route Access Map (#17:1068) -->
+  <div class="panel-card map-panel">
+    <div class="panel-header">
+      <div class="panel-title-wrap">
+        <img src="{% static 'dashboard/assets/icon-map-grid.svg' %}" width="15" height="15" alt="">
+        <h2 class="panel-title">CCTV &amp; Route Access Map</h2>
+      </div>
+      <span class="mono-label text-muted" id="map-sector-label">
+        {% if selected_incident %}{{ selected_incident.sector_label }}{% else %}NORTH METRO · GRID A-4{% endif %}
+      </span>
+    </div>
+
+    <div class="map-stage">
+      <!-- Offline dark tactical SVG fallback behind Leaflet -->
+      <svg class="map-fallback-svg" viewBox="0 0 720 374" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <rect width="720" height="374" fill="#100E0D"/>
+        <g stroke="#242120" stroke-width="1">
+          <path d="M0 60 H720 M0 120 H720 M0 180 H720 M0 240 H720 M0 300 H720"/>
+          <path d="M90 0 V374 M180 0 V374 M270 0 V374 M360 0 V374 M450 0 V374 M540 0 V374 M630 0 V374"/>
+        </g>
+        <path d="M120 270 L280 210 L420 150 L540 120" fill="none" stroke="#A6C8FF" stroke-width="3" stroke-dasharray="8 6" opacity="0.75"/>
+        <path d="M120 270 L320 175 L460 110" fill="none" stroke="#CC1116" stroke-width="2.5" stroke-dasharray="5 5" opacity="0.7"/>
+        <circle cx="420" cy="150" r="38" fill="rgba(204,17,22,0.18)"/>
+        <circle cx="420" cy="150" r="14" fill="rgba(204,17,22,0.45)"/>
+        <circle cx="420" cy="150" r="6" fill="#CC1116"/>
+      </svg>
+
+      <div id="sector-leaflet-map" class="map-canvas" aria-label="Interactive CCTV and Route Access Map"></div>
+      <div class="map-scrim" aria-hidden="true"></div>
+
+      {% if selected_incident %}
+      <div class="sector-callout" id="sector-callout">
+        <div class="sector-callout-row">
+          <span class="sector-incident-title">
+            <span class="pulse-dot" aria-hidden="true"></span>
+            <span id="callout-title">{{ selected_incident.code }} · {{ selected_incident.short_location }}</span>
+          </span>
+          <span class="mono-label text-salmon" id="callout-severity">
+            {{ selected_incident.severity_label }} · {{ selected_incident.trucks_needed }} {{ selected_incident.truck_word }}
+          </span>
+        </div>
+        <div class="sector-callout-row">
+          <span class="sector-route-text" id="callout-route">
+            {% if selected_incident.route_accessible %}
+              Truck Route: Accessible ({{ selected_incident.lane_width_m }}m lane clearance)
+            {% else %}
+              Truck Route: Blocked ({{ selected_incident.lane_width_m }}m narrow — bypass required)
+            {% endif %}
+          </span>
+          <span class="mono-label text-muted" id="callout-camera">
+            {{ selected_incident.camera_id }} · {{ selected_incident.ml_confidence }}%
+          </span>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Right 5 Cols: Active CCTV Incident Queue (#17:1093) -->
+  <div class="panel-card queue-panel">
+    <div class="panel-header">
+      <h2 class="panel-title">CCTV Incident Queue</h2>
+      <div class="filter-group" role="group" aria-label="Filter incidents by truck route accessibility">
+        <button class="filter-btn is-active" type="button" data-filter="all">All</button>
+        <button class="filter-btn" type="button" data-filter="accessible">Accessible</button>
+        <button class="filter-btn" type="button" data-filter="blocked">Blocked</button>
+      </div>
+    </div>
+
+    <div class="queue-list" id="incident-queue-list">
+      {% for incident in incidents %}
+      <article
+        class="queue-item{% if selected_incident and selected_incident.code == incident.code %} is-selected{% endif %}"
+        data-incident-code="{{ incident.code }}"
+        data-accessibility="{% if incident.route_accessible %}accessible{% else %}blocked{% endif %}"
+      >
+        <div class="queue-row">
+          <span class="mono-label {% if incident.is_high_severity %}text-salmon{% else %}text-secondary{% endif %}">
+            {{ incident.code }} · {{ incident.severity_label }}
+          </span>
+          <span class="mono-label text-muted">
+            {{ incident.trucks_needed }} {{ incident.truck_word }}
+          </span>
+        </div>
+
+        <div class="queue-row">
+          <div>
+            <div class="queue-location">
+              {{ incident.location_name }}
+              {% if incident.trucks_dispatched > 0 %}
+                <span class="dispatched-badge">{{ incident.trucks_dispatched }} SENT</span>
+              {% endif %}
+            </div>
+            <div class="queue-sub{% if not incident.route_accessible %} queue-sub--blocked{% endif %}">
+              {{ incident.camera_id }} · {{ incident.route_summary }}
+            </div>
+          </div>
+
+          <div class="queue-actions">
+            {% if not incident.route_accessible %}
+              <a class="btn btn-primary btn-sm" href="{% url 'dashboard:route_detail' incident.code %}">Reroute</a>
+            {% else %}
+              <form method="post" action="{% url 'dashboard:dispatch_incident' incident.code %}">
+                {% csrf_token %}
+                <button
+                  class="btn {% if incident.is_high_severity %}btn-primary{% else %}btn-secondary{% endif %} btn-sm"
+                  type="submit"
+                >
+                  Dispatch {{ incident.trucks_needed }}
+                </button>
+              </form>
+            {% endif %}
+          </div>
+        </div>
+      </article>
+      {% empty %}
+      <div class="queue-item">
+        <span class="queue-sub">No active CCTV incidents in SQLite. Run <code>python manage.py seed_dashboard</code>.</span>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- Bottom Section: AI Resource & Route Assessment Table (#17:1153) -->
+<section class="panel-card">
+  <div class="panel-header">
+    <h2 class="panel-title">AI Dispatch &amp; Route Plan</h2>
+    <span class="mono-label text-muted">ML ALLOCATION</span>
+  </div>
+
+  <div class="table-wrap">
+    <table class="dispatch-table">
+      <thead>
+        <tr>
+          <th>Incident</th>
+          <th>ML Severity</th>
+          <th>Trucks Needed</th>
+          <th>Truck Access</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for incident in incidents %}
+        <tr data-incident-code="{{ incident.code }}">
+          <td class="table-incident-cell">
+            <a href="{% url 'dashboard:route_detail' incident.code %}">
+              {{ incident.code }} · {{ incident.short_location }}
+            </a>
+          </td>
+          <td class="mono-label {% if incident.is_high_severity %}text-salmon{% else %}text-secondary{% endif %}">
+            {{ incident.severity }} ({{ incident.ml_confidence }}%)
+          </td>
+          <td class="text-secondary">{{ incident.fire_truck_label }}</td>
+          <td class="mono-label {% if incident.route_accessible %}text-blue{% else %}text-blocked{% endif %}">
+            {% if incident.route_accessible %}
+              ACCESSIBLE
+            {% elif incident.route_sent_to_trucks %}
+              BYPASS SENT
+            {% else %}
+              BLOCKED · REROUTE
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- Dispatch Unit Modal (triggered by top-right 'Dispatch Unit' CTA) -->
+<div class="modal-backdrop" id="dispatch-modal" role="dialog" aria-modal="true" aria-labelledby="dispatch-modal-title">
+  <div class="modal-card">
+    <h2 class="modal-title" id="dispatch-modal-title">Dispatch Station 04 Units</h2>
+    <p class="page-subtitle">Select an active CCTV incident to allocate available fire apparatus from SQLite ({{ available_fleet_count }}/{{ fleet_total }} available).</p>
+
+    <form method="post" id="quick-dispatch-form" action="{% if selected_incident %}{% url 'dashboard:dispatch_incident' selected_incident.code %}{% else %}#{% endif %}">
+      {% csrf_token %}
+      <div class="modal-field">
+        <label class="kpi-label" for="modal-incident-select">Target Incident</label>
+        <select class="modal-select" id="modal-incident-select">
+          {% for incident in incidents %}
+            <option
+              value="{% url 'dashboard:dispatch_incident' incident.code %}"
+              {% if selected_incident and selected_incident.code == incident.code %}selected{% endif %}
+            >
+              {{ incident.code }} · {{ incident.location_name }} ({{ incident.trucks_needed }} {{ incident.truck_word }})
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="modal-actions">
+        <button class="btn btn-secondary btn-sm" type="button" id="close-dispatch-modal">Cancel</button>
+        <button class="btn btn-primary btn-sm" type="submit">Confirm Dispatch</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+{{ map_payload|json_script:"dashboard-map-payload" }}
+{% endblock %}
+
+{% block scripts %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script>
+  (function () {
+    var payloadEl = document.getElementById('dashboard-map-payload');
+    var payload = payloadEl ? JSON.parse(payloadEl.textContent) : { incidents: [] };
+    var incidentsByCode = {};
+    payload.incidents.forEach(function (inc) {
+      incidentsByCode[inc.code] = inc;
+    });
+
+    // Queue filter buttons
+    var filterBtns = document.querySelectorAll('.filter-btn');
+    var queueItems = document.querySelectorAll('.queue-item[data-incident-code]');
+    filterBtns.forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var mode = btn.getAttribute('data-filter');
+        filterBtns.forEach(function (b) { b.classList.remove('is-active'); });
+        btn.classList.add('is-active');
+        queueItems.forEach(function (item) {
+          var acc = item.getAttribute('data-accessibility');
+          var visible = mode === 'all' || acc === mode;
+          item.classList.toggle('is-hidden', !visible);
+        });
+      });
+    });
+
+    // Quick dispatch modal
+    var modal = document.getElementById('dispatch-modal');
+    var openBtn = document.getElementById('open-dispatch-modal');
+    var closeBtn = document.getElementById('close-dispatch-modal');
+    var modalSelect = document.getElementById('modal-incident-select');
+    var modalForm = document.getElementById('quick-dispatch-form');
+
+    if (openBtn && modal) {
+      openBtn.addEventListener('click', function () { modal.classList.add('is-open'); });
+      closeBtn.addEventListener('click', function () { modal.classList.remove('is-open'); });
+      modal.addEventListener('click', function (e) {
+        if (e.target === modal) modal.classList.remove('is-open');
+      });
+    }
+    if (modalSelect && modalForm) {
+      modalSelect.addEventListener('change', function () {
+        modalForm.setAttribute('action', modalSelect.value);
+      });
+    }
+
+    // Update Active Sector Callout Overlay + map focus
+    var map = null;
+    var activeRouteLayer = null;
+
+    function selectIncident(code) {
+      var inc = incidentsByCode[code];
+      if (!inc) return;
+
+      queueItems.forEach(function (item) {
+        item.classList.toggle('is-selected', item.getAttribute('data-incident-code') === code);
+      });
+
+      var titleEl = document.getElementById('callout-title');
+      var sevEl = document.getElementById('callout-severity');
+      var routeEl = document.getElementById('callout-route');
+      var camEl = document.getElementById('callout-camera');
+      var sectorEl = document.getElementById('map-sector-label');
+
+      if (titleEl) titleEl.textContent = inc.code + ' · ' + inc.short_location;
+      if (sevEl) sevEl.textContent = inc.severity_label + ' · ' + inc.trucks_needed + ' ' + inc.truck_word;
+      if (routeEl) {
+        routeEl.textContent = inc.route_accessible
+          ? 'Truck Route: Accessible (' + inc.lane_width_m + 'm lane clearance)'
+          : 'Truck Route: Blocked (' + inc.lane_width_m + 'm narrow — bypass required)';
+      }
+      if (camEl) camEl.textContent = inc.camera_id + ' · ' + inc.ml_confidence + '%';
+      if (sectorEl) sectorEl.textContent = inc.sector_label;
+
+      if (map && window.L) {
+        if (activeRouteLayer) {
+          map.removeLayer(activeRouteLayer);
+        }
+        var pts = inc.route_accessible ? inc.bypass_polyline : inc.direct_polyline;
+        if (pts && pts.length > 1) {
+          activeRouteLayer = L.polyline(pts, {
+            color: inc.route_accessible ? '#A6C8FF' : '#CC1116',
+            weight: 3.5,
+            opacity: 0.9,
+            dashArray: inc.route_accessible ? null : '7 7'
+          }).addTo(map);
+          map.fitBounds(activeRouteLayer.getBounds(), { padding: [44, 72], maxZoom: 15 });
+        } else {
+          map.setView([inc.lat, inc.lng], 15);
+        }
+      }
+    }
+
+    queueItems.forEach(function (item) {
+      item.addEventListener('click', function (e) {
+        if (e.target.closest('button') || e.target.closest('a')) return;
+        selectIncident(item.getAttribute('data-incident-code'));
+      });
+    });
+
+    // Initialize interactive dark Leaflet map (gracefully degrades to SVG fallback if offline)
+    if (window.L && payload.incidents.length > 0) {
+      var first = incidentsByCode[payload.selected_code] || payload.incidents[0];
+      map = L.map('sector-leaflet-map', {
+        zoomControl: true,
+        scrollWheelZoom: false
+      }).setView([first.lat, first.lng], 14);
+
+      L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+        attribution: '&copy; OpenStreetMap &copy; CARTO',
+        subdomains: 'abcd',
+        maxZoom: 19
+      }).addTo(map);
+
+      // Station 04 marker
+      if (payload.station) {
+        L.circleMarker([payload.station.lat, payload.station.lng], {
+          radius: 7,
+          color: '#A6C8FF',
+          weight: 2,
+          fillColor: '#100E0D',
+          fillOpacity: 1
+        }).addTo(map).bindTooltip('Station 04 HQ', { direction: 'top' });
+      }
+
+      // Incident thermal markers
+      payload.incidents.forEach(function (inc) {
+        L.circle([inc.lat, inc.lng], {
+          radius: inc.severity === 'CRITICAL' ? 140 : 100,
+          color: '#CC1116',
+          weight: 1,
+          fillColor: '#CC1116',
+          fillOpacity: 0.22
+        }).addTo(map);
+
+        var marker = L.circleMarker([inc.lat, inc.lng], {
+          radius: 7,
+          color: '#FFFFFF',
+          weight: 2,
+          fillColor: inc.route_accessible ? '#CC1116' : '#FFB4AB',
+          fillOpacity: 1
+        }).addTo(map).bindTooltip(inc.code + ' · ' + inc.short_location, { direction: 'top' });
+
+        marker.on('click', function () {
+          selectIncident(inc.code);
+        });
+      });
+
+      selectIncident(first.code);
+    }
+  })();
+</script>
+{% endblock %}

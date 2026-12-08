@@ -1,0 +1,150 @@
+{% extends "dashboard/base_app.html" %}
+{% load static %}
+
+{% block title %}SIKLAB.AIO — CCTV Sensors{% endblock %}
+
+{% block page_css %}
+<style>
+  .kpi-grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  .kpi-card {
+    background-color: var(--color-surface-card);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: 12px;
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .kpi-label {
+    font-weight: 500;
+    font-size: 12px;
+    color: var(--color-ink-muted);
+  }
+
+  .kpi-value {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 32px;
+    line-height: 38px;
+  }
+
+  .table-wrap {
+    width: 100%;
+    overflow-x: auto;
+  }
+
+  .data-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+  }
+
+  .data-table thead tr {
+    background-color: var(--color-canvas-showcase);
+    border-bottom: 1px solid var(--color-border-subtle);
+  }
+
+  .data-table th {
+    padding: 10px 24px;
+    font-weight: 500;
+    font-size: 12px;
+    color: var(--color-ink-muted);
+  }
+
+  .data-table tbody tr {
+    border-top: 1px solid var(--color-border-subtle);
+  }
+
+  .data-table tbody tr:first-child {
+    border-top: none;
+  }
+
+  .data-table td {
+    padding: 16px 24px;
+    font-size: 14px;
+    white-space: nowrap;
+  }
+
+  @media (max-width: 768px) {
+    .kpi-grid-3 {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="page-header">
+  <div class="page-header-copy">
+    <h1 class="page-title">CCTV Edge Sensors</h1>
+    <p class="page-subtitle">Real-time camera telemetry feeding YOLOv8 + MobileNetV3-GRU fire severity triage.</p>
+  </div>
+  <a class="btn btn-secondary" href="{% url 'dashboard:home' %}">Back to Overview</a>
+</section>
+
+<section class="kpi-grid-3">
+  <article class="kpi-card">
+    <span class="kpi-label">Registered Edge Nodes</span>
+    <span class="kpi-value">{{ total_count }}</span>
+  </article>
+  <article class="kpi-card">
+    <span class="kpi-label">Active Fire Alerts</span>
+    <span class="kpi-value text-salmon">{{ alert_count }}</span>
+  </article>
+  <article class="kpi-card">
+    <span class="kpi-label">Nodes Online</span>
+    <span class="kpi-value text-blue">{{ online_count }} / {{ total_count }}</span>
+  </article>
+</section>
+
+<section class="panel-card">
+  <div class="panel-header">
+    <h2 class="panel-title">Edge Camera Registry</h2>
+    <span class="mono-label text-muted">SQLITE · LIVE STATUS</span>
+  </div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Sensor ID</th>
+          <th>Zone</th>
+          <th>Sector Grid</th>
+          <th>Status</th>
+          <th>ML Confidence</th>
+          <th>Latency</th>
+          <th>Linked Incident</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for sensor in sensors %}
+        <tr>
+          <td class="mono-label">{{ sensor.sensor_id }}</td>
+          <td>{{ sensor.zone_name }}</td>
+          <td class="mono-label text-muted">{{ sensor.sector_grid }}</td>
+          <td class="mono-label {% if sensor.status == 'ALERT' %}text-salmon{% elif sensor.status == 'ONLINE' %}text-blue{% else %}text-blocked{% endif %}">
+            {{ sensor.status }}
+          </td>
+          <td class="mono-label">{{ sensor.confidence_pct }}%</td>
+          <td class="mono-label text-muted">{{ sensor.latency_s }}s</td>
+          <td>
+            {% if sensor.linked_incident %}
+              <a class="mono-label text-blue" href="{% url 'dashboard:route_detail' sensor.linked_incident.code %}">
+                {{ sensor.linked_incident.code }} →
+              </a>
+            {% else %}
+              <span class="text-muted">—</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
