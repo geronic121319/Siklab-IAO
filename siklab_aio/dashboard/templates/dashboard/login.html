@@ -4,41 +4,63 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="text-scale" content="scale">
 <title>SIKLAB.AIO — Operator Login</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="icon" href="{% static 'dashboard/assets/logo-icon.png' %}" type="image/svg+xml">
+<link rel="icon" href="{% static 'dashboard/assets/logo-icon.png' %}" type="image/png">
+<link rel="stylesheet" href="{% static 'dashboard/assets/tokens.css' %}">
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Mulish:wght@700;800&family=Source+Code+Pro:wght@500&display=swap" rel="stylesheet">
 <style>
-  :root {
-    --bg-showcase: #100E0D;
-    --bg-auth: #151312;
-    --card-bg: #1D1B1A;
-    --btn-secondary-bg: #211F1E;
-    --border-subtle: #32302F;
-    --border-control: #494645;
-    --crimson: #CC1116;
-    --crimson-hover: #E0151B;
-    --text-primary: #E7E1DF;
-    --text-secondary: #CBC5C3;
-    --text-muted: #AFAAA8;
-    --accent-salmon: #FFB4AA;
-    --white: #FFFFFF;
-  }
-
-  * {
+  html {
     box-sizing: border-box;
+    min-block-size: 100%;
   }
 
-  html, body {
+  *, *::before, *::after {
+    box-sizing: inherit;
+  }
+
+  body {
     margin: 0;
     padding: 0;
-    min-height: 100%;
+    min-block-size: 100%;
     background-color: var(--bg-auth);
     color: var(--text-primary);
-    font-family: 'Instrument Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-family: var(--font-ui);
+    font-size: 1rem;
+    line-height: 1.5;
+    overflow-wrap: break-word;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-accent-highlight);
+    outline-offset: 2px;
+  }
+
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  h1, h2, h3 {
+    text-wrap: balance;
+    overflow-wrap: break-word;
+  }
+
+  p {
+    text-wrap: pretty;
+    overflow-wrap: break-word;
   }
 
   a {
@@ -57,31 +79,44 @@
   .login-layout {
     display: grid;
     grid-template-columns: repeat(12, minmax(0, 1fr));
-    min-height: 100vh;
+    grid-template-rows: 1fr auto;
+    min-block-size: 100svh;
     width: 100%;
     background-color: var(--bg-auth);
   }
 
   /* Left 7 Columns — Atmospheric Showcase Panel (#17:1198) */
   .showcase-panel {
-    grid-column: span 7;
+    grid-column: 1 / span 7;
+    grid-row: 1 / span 2;
     position: relative;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    padding: 48px;
+    padding: 3rem;
     background-color: var(--bg-showcase);
+    background-image: url("{% static 'dashboard/assets/hero-bg.jpg' %}");
+    background-size: cover;
+    background-position: center;
     border-right: 1px solid var(--border-subtle);
     overflow: hidden;
   }
 
-  /* Full-bleed Showcase Video — fills the whole panel */
+  /* Full-bleed Showcase Video + Gradient Scrim */
   .showcase-visual {
     position: absolute;
     inset: 0;
     z-index: 0;
     pointer-events: none;
     overflow: hidden;
+  }
+
+  .showcase-visual::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background: var(--gradient-hero-scrim), var(--gradient-hero-tint);
   }
 
   .showcase-video {
@@ -100,16 +135,47 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 16px;
+    flex-wrap: wrap;
+    gap: 1rem;
     width: 100%;
+  }
+
+  .showcase-controls {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+
+  .video-toggle-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-block-size: 2rem;
+    padding: 0.375rem 0.875rem;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--border-control);
+    background: var(--color-overlay-pill);
+    color: var(--text-primary);
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    line-height: 1.33;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color var(--transition-base), border-color var(--transition-base);
+  }
+
+  .video-toggle-btn:hover {
+    background: var(--color-surface-control-hover);
+    border-color: var(--color-border-control-hover);
   }
 
   .brand-link {
     display: inline-flex;
     align-items: center;
-    gap: 16px;
-    border-radius: 4px;
-    transition: opacity 0.2s ease;
+    gap: 1rem;
+    border-radius: var(--radius-xs);
+    transition: opacity var(--transition-base);
   }
 
   .brand-link:hover {
@@ -123,64 +189,63 @@
   }
 
   .brand-name {
-    font-family: 'Mulish', sans-serif;
+    font-family: var(--font-display);
     font-weight: 700;
-    font-size: 18px;
-    line-height: 26px;
+    font-size: 1.125rem;
+    line-height: 1.44;
     letter-spacing: 0.025em;
     color: var(--text-primary);
-    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+    text-shadow: var(--text-shadow-showcase-sm);
   }
 
   .status-pill {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
-    padding: 4px 16px;
-    background: rgba(16, 14, 13, 0.8);
+    gap: 0.5rem;
+    padding: 0.25rem 1rem;
+    background: var(--color-overlay-pill);
     border: 1px solid var(--border-control);
-    border-radius: 9999px;
+    border-radius: var(--radius-pill);
   }
 
   .status-dot {
     width: 8px;
     height: 8px;
-    border-radius: 9999px;
+    border-radius: var(--radius-pill);
     background-color: var(--crimson);
     flex-shrink: 0;
   }
 
   .status-label {
-    font-family: 'Source Code Pro', monospace;
+    font-family: var(--font-mono);
     font-weight: 500;
-    font-size: 12px;
-    line-height: 16px;
+    font-size: 0.75rem;
+    line-height: 1.33;
     letter-spacing: 0.025em;
     color: var(--text-primary);
-    white-space: nowrap;
   }
 
   /* Hero Statement (#17:1212) */
   .showcase-hero {
     position: relative;
     z-index: 2;
-    max-width: 600px;
+    max-width: 37.5rem;
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: 0.875rem;
     margin-top: auto;
-    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85), 0 2px 16px rgba(0, 0, 0, 0.6);
+    text-shadow: var(--text-shadow-showcase-hero);
   }
 
   .showcase-eyebrow {
     margin: 0;
     display: inline-flex;
     align-items: center;
-    gap: 8px;
-    font-family: 'Source Code Pro', monospace;
+    gap: 0.5rem;
+    font-family: var(--font-mono);
     font-weight: 500;
-    font-size: 12px;
-    line-height: 16px;
+    font-size: 0.75rem;
+    line-height: 1.33;
     letter-spacing: 0.06em;
     text-transform: uppercase;
     color: var(--accent-salmon);
@@ -188,20 +253,20 @@
 
   .showcase-title {
     margin: 0;
-    font-family: 'Mulish', sans-serif;
+    font-family: var(--font-display);
     font-weight: 800;
-    font-size: 44px;
-    line-height: 50px;
+    font-size: clamp(1.75rem, 3.2vw, 2.75rem);
+    line-height: 1.14;
     letter-spacing: -0.017em;
     color: var(--text-primary);
   }
 
   .showcase-subtitle {
     margin: 0;
-    font-family: 'Instrument Sans', sans-serif;
+    font-family: var(--font-ui);
     font-weight: 400;
-    font-size: 16px;
-    line-height: 25px;
+    font-size: 1rem;
+    line-height: 1.56;
     color: var(--text-secondary);
   }
 
@@ -214,31 +279,22 @@
      Right 5 Columns — Authentication Panel (#17:1217)
      ========================================================================== */
   .auth-panel {
-    grid-column: span 5;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    padding: 48px;
-    background-color: var(--bg-auth);
-  }
-
-  /* Mobile header (only shown when showcase panel stacks/collapses) */
-  .mobile-auth-header {
-    display: none;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    margin-bottom: 24px;
-  }
-
-  .auth-card-wrapper {
-    flex: 1;
+    grid-column: 8 / span 5;
+    grid-row: 1;
     display: flex;
     flex-direction: column;
     justify-content: center;
-    padding: 24px 0;
+    padding: 3rem 3rem 1.5rem;
+    background-color: var(--bg-auth);
+  }
+
+  .auth-card-wrapper {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 1.5rem 0;
     width: 100%;
-    max-width: 440px;
+    max-width: 27.5rem;
     margin: 0 auto;
   }
 
@@ -246,36 +302,36 @@
   .login-card {
     background-color: var(--card-bg);
     border: 1px solid var(--border-subtle);
-    border-radius: 12px;
-    padding: 32px;
+    border-radius: var(--radius-lg);
+    padding: 2rem;
     display: flex;
     flex-direction: column;
-    gap: 24px;
+    gap: 1.5rem;
     width: 100%;
   }
 
   .card-header {
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 0.25rem;
   }
 
   .card-title {
     margin: 0;
-    font-family: 'Mulish', sans-serif;
+    font-family: var(--font-display);
     font-weight: 700;
-    font-size: 32px;
-    line-height: 40px;
+    font-size: 2rem;
+    line-height: 1.25;
     letter-spacing: -0.0156em;
     color: var(--text-primary);
   }
 
   .card-subtitle {
     margin: 0;
-    font-family: 'Instrument Sans', sans-serif;
+    font-family: var(--font-ui);
     font-weight: 400;
-    font-size: 14px;
-    line-height: 20px;
+    font-size: 0.875rem;
+    line-height: 1.43;
     color: var(--text-muted);
   }
 
@@ -283,40 +339,49 @@
   .login-form {
     display: flex;
     flex-direction: column;
-    gap: 16px;
+    gap: 1rem;
   }
 
   .form-field {
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 0.5rem;
   }
 
   .field-label-row {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
+    gap: 0.5rem;
   }
 
   .field-label {
-    font-family: 'Instrument Sans', sans-serif;
+    font-family: var(--font-ui);
     font-weight: 500;
-    font-size: 12px;
-    line-height: 16px;
+    font-size: 0.75rem;
+    line-height: 1.33;
     letter-spacing: 0.0167em;
     color: var(--text-secondary);
   }
 
+  .required-mark {
+    color: var(--accent-salmon);
+    margin-inline-start: 0.125rem;
+  }
+
   .forgot-link {
-    font-family: 'Instrument Sans', sans-serif;
+    background: none;
+    border: none;
+    padding: 0.25rem 0;
+    cursor: pointer;
+    font-family: var(--font-ui);
     font-weight: 500;
-    font-size: 12px;
-    line-height: 16px;
+    font-size: 0.75rem;
+    line-height: 1.33;
     letter-spacing: 0.0167em;
     color: var(--accent-salmon);
-    border-radius: 4px;
-    transition: opacity 0.2s ease;
+    border-radius: var(--radius-xs);
+    transition: opacity var(--transition-base);
   }
 
   .forgot-link:hover {
@@ -333,7 +398,7 @@
 
   .input-icon-left {
     position: absolute;
-    left: 12px;
+    left: 0.75rem;
     width: 18px;
     height: 18px;
     display: flex;
@@ -345,22 +410,21 @@
 
   .form-input {
     width: 100%;
-    height: 46px;
-    padding: 13px 16px 13px 40px;
+    min-block-size: 2.875rem;
+    padding: 0.75rem 1rem 0.75rem 2.5rem;
     background-color: var(--bg-showcase);
     border: 1px solid var(--border-control);
-    border-radius: 8px;
-    font-family: 'Instrument Sans', sans-serif;
+    border-radius: var(--radius-sm);
+    font-family: var(--font-ui);
     font-weight: 400;
-    font-size: 14px;
-    line-height: 20px;
+    font-size: max(1rem, 1em);
+    line-height: 1.4;
     color: var(--text-primary);
-    outline: none;
-    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    transition: border-color var(--transition-base), box-shadow var(--transition-base);
   }
 
   .form-input--password {
-    padding-right: 44px;
+    padding-right: 3rem;
   }
 
   .form-input::placeholder {
@@ -368,17 +432,22 @@
     opacity: 1;
   }
 
-  .form-input:focus {
-    border-color: var(--crimson);
-    box-shadow: 0 0 0 2px rgba(204, 17, 22, 0.22);
+  .form-input:focus-visible {
+    border-color: var(--color-accent-highlight);
+    box-shadow: var(--shadow-focus-accent);
+  }
+
+  .form-input:user-invalid,
+  .form-input[aria-invalid="true"] {
+    border-color: var(--color-accent-highlight);
   }
 
   .toggle-passcode-btn {
     position: absolute;
-    right: 7px;
-    width: 32px;
-    height: 32px;
-    border-radius: 4px;
+    right: 0.375rem;
+    min-width: 32px;
+    min-height: 32px;
+    border-radius: var(--radius-xs);
     border: none;
     background: transparent;
     color: var(--text-muted);
@@ -387,20 +456,20 @@
     justify-content: center;
     padding: 0;
     cursor: pointer;
-    transition: color 0.2s ease, background-color 0.2s ease;
+    transition: color var(--transition-base), background-color var(--transition-base);
   }
 
   .toggle-passcode-btn:hover {
     color: var(--text-primary);
-    background-color: rgba(255, 255, 255, 0.05);
+    background-color: var(--color-surface-ghost-hover);
   }
 
   /* Checkbox (#17:1251) */
   .checkbox-row {
     display: flex;
     align-items: center;
-    gap: 8px;
-    padding-top: 4px;
+    gap: 0.5rem;
+    padding-top: 0.25rem;
     cursor: pointer;
     user-select: none;
   }
@@ -409,16 +478,16 @@
     appearance: none;
     -webkit-appearance: none;
     margin: 0;
-    width: 16px;
-    height: 16px;
+    width: 18px;
+    height: 18px;
     background-color: var(--bg-showcase);
     border: 1px solid var(--border-control);
-    border-radius: 4px;
+    border-radius: var(--radius-xs);
     display: grid;
     place-content: center;
     cursor: pointer;
     flex-shrink: 0;
-    transition: background-color 0.15s ease, border-color 0.15s ease;
+    transition: background-color var(--transition-fast), border-color var(--transition-fast);
   }
 
   .checkbox-input::before {
@@ -429,7 +498,7 @@
     border-bottom: 2px solid var(--white);
     transform: rotate(-45deg) scale(0);
     transform-origin: center;
-    transition: transform 0.15s ease;
+    transition: transform var(--transition-fast);
     margin-top: -1px;
   }
 
@@ -443,15 +512,15 @@
   }
 
   .checkbox-input:focus-visible {
-    outline: 2px solid var(--crimson);
+    outline: 2px solid var(--color-accent-highlight);
     outline-offset: 2px;
   }
 
   .checkbox-label {
-    font-family: 'Instrument Sans', sans-serif;
+    font-family: var(--font-ui);
     font-weight: 400;
-    font-size: 14px;
-    line-height: 20px;
+    font-size: 0.875rem;
+    line-height: 1.43;
     color: var(--text-secondary);
   }
 
@@ -460,17 +529,18 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 8px;
+    gap: 0.5rem;
     width: 100%;
-    padding: 12px 24px;
-    border-radius: 8px;
-    font-family: 'Instrument Sans', sans-serif;
+    min-block-size: 2.75rem;
+    padding: 0.75rem 1.5rem;
+    border-radius: var(--radius-sm);
+    font-family: var(--font-ui);
     font-weight: 600;
-    font-size: 14px;
-    line-height: 20px;
+    font-size: 0.875rem;
+    line-height: 1.43;
     letter-spacing: 0.0071em;
     cursor: pointer;
-    transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+    transition: background-color var(--transition-base), border-color var(--transition-base), transform var(--transition-fast);
   }
 
   .btn:active {
@@ -522,10 +592,10 @@
   }
 
   .divider-text {
-    font-family: 'Instrument Sans', sans-serif;
+    font-family: var(--font-ui);
     font-weight: 500;
-    font-size: 12px;
-    line-height: 16px;
+    font-size: 0.75rem;
+    line-height: 1.33;
     letter-spacing: 0.0167em;
     color: var(--text-muted);
   }
@@ -533,12 +603,12 @@
   /* Auth status feedback banner */
   .auth-feedback {
     display: none;
-    padding: 10px 14px;
-    border-radius: 8px;
-    font-size: 13px;
-    line-height: 18px;
-    border: 1px solid rgba(204, 17, 22, 0.45);
-    background: rgba(204, 17, 22, 0.14);
+    padding: 0.625rem 0.875rem;
+    border-radius: var(--radius-sm);
+    font-size: 0.8125rem;
+    line-height: 1.38;
+    border: 1px solid var(--color-accent-alpha-45);
+    background: var(--color-accent-alpha-14);
     color: var(--text-primary);
   }
 
@@ -548,34 +618,36 @@
 
   /* Minimal Dispatch Footer (#17:1270) */
   .dispatch-footer {
+    grid-column: 8 / span 5;
+    grid-row: 2;
     display: flex;
     align-items: center;
     justify-content: space-between;
     flex-wrap: wrap;
-    gap: 8px;
-    padding-top: 24px;
+    gap: 0.5rem;
+    padding: 1.5rem 3rem 2rem;
     width: 100%;
-    max-width: 440px;
+    max-width: 33.5rem;
     margin: 0 auto;
   }
 
   .footer-notice {
-    font-family: 'Instrument Sans', sans-serif;
+    font-family: var(--font-ui);
     font-weight: 500;
-    font-size: 12px;
-    line-height: 16px;
+    font-size: 0.75rem;
+    line-height: 1.33;
     letter-spacing: 0.0167em;
     color: var(--text-muted);
   }
 
   .footer-phone {
-    font-family: 'Source Code Pro', monospace;
+    font-family: var(--font-mono);
     font-weight: 500;
-    font-size: 12px;
-    line-height: 16px;
+    font-size: 0.75rem;
+    line-height: 1.33;
     letter-spacing: 0.025em;
     color: var(--text-muted);
-    transition: color 0.2s ease;
+    transition: color var(--transition-base);
   }
 
   .footer-phone:hover {
@@ -583,55 +655,114 @@
   }
 
   /* ==========================================================================
-     RESPONSIVE BREAKPOINTS
+     RESPONSIVE BREAKPOINTS (em-based)
      ========================================================================== */
-  @media (max-width: 1024px) {
+  @media (max-width: 64em) {
     .login-layout {
       grid-template-columns: 1fr;
+      grid-template-rows: auto auto auto;
     }
 
     .showcase-panel {
-      grid-column: span 1;
-      min-height: 420px;
+      grid-column: 1;
+      grid-row: 1;
+      min-block-size: 26.25rem;
       border-right: none;
       border-bottom: 1px solid var(--border-subtle);
-      padding: 32px 24px;
-      gap: 40px;
-    }
-
-    .showcase-title {
-      font-size: 34px;
-      line-height: 40px;
+      padding: 2rem 1.5rem;
+      gap: 2.5rem;
     }
 
     .auth-panel {
-      grid-column: span 1;
-      padding: 32px 24px;
+      grid-column: 1;
+      grid-row: 2;
+      padding: 2rem 1.5rem 1rem;
+    }
+
+    .dispatch-footer {
+      grid-column: 1;
+      grid-row: 3;
+      padding: 1rem 1.5rem 2rem;
+      max-width: 27.5rem;
     }
   }
 
-  @media (max-width: 600px) {
+  @media (max-width: 37.5em) {
     .showcase-panel {
-      padding: 24px 20px;
-      gap: 28px;
-    }
-
-    .showcase-title {
-      font-size: 28px;
-      line-height: 34px;
+      padding: 1.5rem 1.25rem;
+      gap: 1.75rem;
     }
 
     .auth-panel {
-      padding: 24px 20px;
+      padding: 1.5rem 1.25rem 0.75rem;
     }
 
     .login-card {
-      padding: 24px 20px;
+      padding: 1.5rem 1.25rem;
     }
 
     .card-title {
-      font-size: 26px;
-      line-height: 34px;
+      font-size: 1.625rem;
+      line-height: 1.3;
+    }
+
+    .dispatch-footer {
+      padding: 0.75rem 1.25rem 1.5rem;
+    }
+  }
+
+  @media (pointer: coarse) {
+    .toggle-passcode-btn {
+      min-width: 44px;
+      min-height: 44px;
+    }
+
+    .checkbox-row {
+      min-block-size: 44px;
+    }
+
+    .video-toggle-btn,
+    .forgot-link {
+      min-block-size: 44px;
+      display: inline-flex;
+      align-items: center;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .showcase-video {
+      display: none;
+    }
+
+    *, *::before, *::after {
+      transition-duration: 0.01ms !important;
+      animation-duration: 0.01ms !important;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .login-card,
+    .form-input,
+    .btn,
+    .status-pill,
+    .video-toggle-btn,
+    .checkbox-input,
+    .auth-feedback {
+      border: 1px solid ButtonText;
+    }
+
+    .checkbox-input:checked {
+      background-color: Highlight;
+      border-color: Highlight;
+    }
+
+    .checkbox-input:checked::before {
+      border-color: HighlightText;
+    }
+
+    :focus-visible {
+      outline: 2px solid Highlight;
+      outline-offset: 2px;
     }
   }
 </style>
@@ -648,9 +779,19 @@
         <span class="brand-name">SIKLAB.AIO</span>
       </a>
 
-      <div class="status-pill" role="status">
-        <span class="status-dot" aria-hidden="true"></span>
-        <span class="status-label">ML DISPATCH ONLINE</span>
+      <div class="showcase-controls">
+        <button
+          type="button"
+          class="video-toggle-btn"
+          id="video-toggle"
+          aria-pressed="false"
+          aria-label="Pause background video"
+        >Pause video</button>
+
+        <div class="status-pill" role="status">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span class="status-label">ML DISPATCH ONLINE</span>
+        </div>
       </div>
     </div>
 
@@ -658,6 +799,10 @@
     <div class="showcase-visual" aria-hidden="true">
       <video
         class="showcase-video"
+        id="showcase-video"
+        width="1280"
+        height="1024"
+        poster="{% static 'dashboard/assets/hero-bg.jpg' %}"
         autoplay
         loop
         muted
@@ -670,7 +815,7 @@
     <!-- Hero Statement & Purpose Description (#17:1212) -->
     <div class="showcase-hero">
       <p class="showcase-eyebrow">SIKLAB.AIO · Your Automated Fire Severity Assistant</p>
-      <h1 class="showcase-title">Saved Lives And<br>Protecting Property</h1>
+      <h2 class="showcase-title">Saved Lives And Protecting Property</h2>
       <p class="showcase-subtitle">
         <strong>SIKLAB.AIO is your automated fire severity assistant</strong> — built to detect fires early from CCTV feeds and citizen reports, quantify real-time flame and smoke severity through AI visual calorimetry, and guide emergency dispatchers with smart truck allocation and route accessibility.
       </p>
@@ -683,25 +828,30 @@
       <!-- Centered Login Card (#17:1220) -->
       <section class="login-card" aria-labelledby="login-heading">
         <div class="card-header">
-          <h2 class="card-title" id="login-heading">Operator Sign In</h2>
-          <p class="card-subtitle">Enter your station credentials to access the fire<br>response console.</p>
+          <h1 class="card-title" id="login-heading">Operator Sign In</h1>
+          <p class="card-subtitle">Enter your station credentials to access the fire response console.</p>
         </div>
 
-        <form class="login-form" id="operator-login-form" novalidate>
+        <form class="login-form" id="operator-login-form" method="POST" action="{% url 'dashboard:login' %}" novalidate>
+          {% csrf_token %}
           <!-- Operator ID or Email (#17:1227) -->
           <div class="form-field">
-            <label class="field-label" for="operator-email">Operator ID or Email</label>
+            <label class="field-label" for="operator-email">Operator ID or Email<span class="required-mark" aria-hidden="true">*</span></label>
             <div class="input-group">
               <span class="input-icon-left" aria-hidden="true">
                 <img src="{% static 'dashboard/assets/icon-mail.svg' %}" width="16" height="13" alt="">
               </span>
               <input
                 class="form-input"
-                type="email"
+                type="text"
                 id="operator-email"
                 name="operator_id"
                 placeholder="dispatch.04@siklab.aio"
                 autocomplete="username"
+                spellcheck="false"
+                autocorrect="off"
+                autocapitalize="none"
+                enterkeyhint="next"
                 required
               >
             </div>
@@ -710,8 +860,8 @@
           <!-- Passcode (#17:1236) -->
           <div class="form-field">
             <div class="field-label-row">
-              <label class="field-label" for="operator-passcode">Passcode</label>
-              <a href="#forgot-passcode" class="forgot-link" id="forgot-passcode-link">Forgot passcode?</a>
+              <label class="field-label" for="operator-passcode">Passcode<span class="required-mark" aria-hidden="true">*</span></label>
+              <button type="button" class="forgot-link" id="forgot-passcode-link">Forgot passcode?</button>
             </div>
             <div class="input-group">
               <span class="input-icon-left" aria-hidden="true">
@@ -724,6 +874,7 @@
                 name="passcode"
                 placeholder="Enter your passcode"
                 autocomplete="current-password"
+                enterkeyhint="done"
                 required
               >
               <button
@@ -732,9 +883,11 @@
                 id="toggle-passcode"
                 aria-label="Show passcode"
                 aria-pressed="false"
+                aria-describedby="passcode-visibility-warning"
               >
                 <img src="{% static 'dashboard/assets/icon-eye.svg' %}" width="18" height="12" alt="">
               </button>
+              <span id="passcode-visibility-warning" class="sr-only">Warning: unmasking the passcode makes it visible on screen.</span>
             </div>
           </div>
 
@@ -756,10 +909,10 @@
         </form>
 
         <!-- Divider (#17:1260) -->
-        <div class="divider" role="separator">
-          <span class="divider-line"></span>
+        <div class="divider">
+          <span class="divider-line" aria-hidden="true"></span>
           <span class="divider-text">or</span>
-          <span class="divider-line"></span>
+          <span class="divider-line" aria-hidden="true"></span>
         </div>
 
         <!-- Secondary Button (#17:1265) -->
@@ -771,13 +924,13 @@
         </button>
       </section>
     </div>
-
-    <!-- Minimal Dispatch Footer (#17:1270) -->
-    <footer class="dispatch-footer">
-      <span class="footer-notice">Authorized fire response personnel only</span>
-      <a class="footer-phone" href="tel:+17045550127">DISPATCH (704) 555-0127</a>
-    </footer>
   </main>
+
+  <!-- Minimal Dispatch Footer (#17:1270) -->
+  <footer class="dispatch-footer">
+    <span class="footer-notice">Authorized fire response personnel only</span>
+    <a class="footer-phone" href="tel:+17045550127">DISPATCH (704) 555-0127</a>
+  </footer>
 </div>
 
 <script>
@@ -789,10 +942,46 @@
     var feedback = document.getElementById('auth-feedback');
     var ssoBtn = document.getElementById('sso-signin-btn');
     var forgotLink = document.getElementById('forgot-passcode-link');
+    var showcaseVideo = document.getElementById('showcase-video');
+    var videoToggleBtn = document.getElementById('video-toggle');
+    var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
-    function showFeedback(message) {
+    function showFeedback(message, isError) {
+      feedback.setAttribute('role', isError ? 'alert' : 'status');
       feedback.textContent = message;
       feedback.classList.add('is-visible');
+    }
+
+    function clearFieldError(field) {
+      field.removeAttribute('aria-invalid');
+      field.removeAttribute('aria-describedby');
+    }
+
+    function setVideoPaused(paused) {
+      if (!showcaseVideo || !videoToggleBtn) return;
+      if (paused) {
+        showcaseVideo.pause();
+        videoToggleBtn.setAttribute('aria-pressed', 'true');
+        videoToggleBtn.setAttribute('aria-label', 'Play background video');
+        videoToggleBtn.textContent = 'Play video';
+      } else {
+        var playPromise = showcaseVideo.play();
+        if (playPromise && typeof playPromise.catch === 'function') {
+          playPromise.catch(function () {});
+        }
+        videoToggleBtn.setAttribute('aria-pressed', 'false');
+        videoToggleBtn.setAttribute('aria-label', 'Pause background video');
+        videoToggleBtn.textContent = 'Pause video';
+      }
+    }
+
+    if (showcaseVideo && videoToggleBtn) {
+      if (reducedMotion.matches) {
+        setVideoPaused(true);
+      }
+      videoToggleBtn.addEventListener('click', function () {
+        setVideoPaused(!showcaseVideo.paused);
+      });
     }
 
     toggleBtn.addEventListener('click', function () {
@@ -802,24 +991,50 @@
       toggleBtn.setAttribute('aria-label', isHidden ? 'Hide passcode' : 'Show passcode');
     });
 
+    emailField.addEventListener('input', function () {
+      if (emailField.value.trim()) clearFieldError(emailField);
+    });
+
+    passcodeField.addEventListener('input', function () {
+      if (passcodeField.value) clearFieldError(passcodeField);
+    });
+
     form.addEventListener('submit', function (e) {
       e.preventDefault();
       var operatorId = emailField.value.trim();
       var passcode = passcodeField.value;
-      if (!operatorId || !passcode) {
-        showFeedback('Please enter both your Operator ID/Email and Passcode.');
+      var firstInvalid = null;
+
+      clearFieldError(emailField);
+      clearFieldError(passcodeField);
+
+      if (!operatorId) {
+        emailField.setAttribute('aria-invalid', 'true');
+        emailField.setAttribute('aria-describedby', 'auth-feedback');
+        firstInvalid = emailField;
+      }
+
+      if (!passcode) {
+        passcodeField.setAttribute('aria-invalid', 'true');
+        passcodeField.setAttribute('aria-describedby', 'auth-feedback');
+        if (!firstInvalid) firstInvalid = passcodeField;
+      }
+
+      if (firstInvalid) {
+        showFeedback('Please enter both your Operator ID/Email and Passcode.', true);
+        firstInvalid.focus();
         return;
       }
-      showFeedback('Authenticating station credentials for ' + operatorId + '...');
+
+      showFeedback('Authenticating station credentials for ' + operatorId + '...', false);
     });
 
     ssoBtn.addEventListener('click', function () {
-      showFeedback('Redirecting to Station Single Sign-On (SSO) provider...');
+      showFeedback('Redirecting to Station Single Sign-On (SSO) provider...', false);
     });
 
-    forgotLink.addEventListener('click', function (e) {
-      e.preventDefault();
-      showFeedback('Contact your Station Commander or call DISPATCH (704) 555-0127 to reset terminal passcodes.');
+    forgotLink.addEventListener('click', function () {
+      showFeedback('Contact your Station Commander or call DISPATCH (704) 555-0127 to reset terminal passcodes.', false);
     });
   })();
 </script>

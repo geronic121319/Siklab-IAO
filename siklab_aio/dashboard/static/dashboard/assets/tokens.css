@@ -54,13 +54,13 @@
   --color-surface-ghost-hover: rgba(255, 255, 255, 0.05);
   --color-surface-nav-hover: rgba(255, 255, 255, 0.06);
 
-  /* Borders & dividers */
-  --color-border-drawer: rgba(255, 255, 255, 0.08);
-  --color-border-hairline: rgba(255, 255, 255, 0.1);
-  --color-border-cta-subtle: rgba(255, 255, 255, 0.12);
-  --color-border-subtle: #32302F;
-  --color-border-control: #494645;
-  --color-border-control-hover: #5D5958;
+  /* Borders & dividers (>= 3:1 non-text contrast against dark surfaces) */
+  --color-border-drawer: rgba(255, 255, 255, 0.32);
+  --color-border-hairline: #706D6B;
+  --color-border-cta-subtle: rgba(255, 255, 255, 0.35);
+  --color-border-subtle: #706D6B;
+  --color-border-control: #75716F;
+  --color-border-control-hover: #8F8A88;
 
   /* Neutral ink scale */
   --color-ink-pure: #FFFFFF;
@@ -96,7 +96,7 @@
 
   --shadow-accent-sm: 0 4px 14px var(--color-accent-alpha-35);
   --shadow-accent-md: 0 6px 20px var(--color-accent-alpha-50);
-  --shadow-focus-accent: 0 0 0 2px var(--color-accent-alpha-22);
+  --shadow-focus-accent: 0 0 0 2px var(--color-accent-highlight);
   --shadow-dropdown: 0 16px 40px var(--color-shadow-backdrop);
   --text-shadow-showcase-sm: 0 1px 3px var(--color-shadow-scrim-strong);
   --text-shadow-showcase-hero: 0 1px 3px var(--color-shadow-scrim-strong), 0 2px 16px var(--color-shadow-scrim-md);
